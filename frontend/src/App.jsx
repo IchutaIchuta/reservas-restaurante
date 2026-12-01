@@ -12,12 +12,14 @@ import Inicio from './paginas/Inicio.jsx'
 import Proximamente from './paginas/Proximamente.jsx'
 import Usuarios from './paginas/usuarios/Usuarios.jsx'
 import Configuracion from './paginas/Configuracion.jsx'
+import Mesas from './paginas/mesas/Mesas.jsx'
 
 // Páginas que ya existen; las demás muestran "Próximamente"
 const COMPONENTES = {
   '/inicio': <Inicio />,
   '/usuarios': <Usuarios />,
   '/configuracion': <Configuracion />,
+  '/mesas': <Mesas />,
 }
 
 export default function App() {
