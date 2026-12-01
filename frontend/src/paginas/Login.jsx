@@ -55,7 +55,7 @@ export default function Login() {
     try {
       const { data } = await api.post('/auth/login', { ...datos, captchaId: captcha?.id })
       iniciarSesion(data.token, data.usuario)
-      navigate('/bienvenido')
+      navigate('/inicio')
     } catch (e) {
       const segundos = e.response?.data?.segundosRestantes
       if (e.response?.status === 403 && segundos) {

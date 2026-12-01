@@ -1,5 +1,15 @@
 import axios from 'axios'
 
+// Claves propias en localStorage (con prefijo, para no chocar con otros
+// proyectos que también usen http://localhost:5173)
+export const CLAVE_TOKEN = 'reservas_token'
+export const CLAVE_USUARIO = 'reservas_usuario'
+
+export function borrarSesionGuardada() {
+  localStorage.removeItem(CLAVE_TOKEN)
+  localStorage.removeItem(CLAVE_USUARIO)
+}
+
 // Cliente Axios con la URL de la API definida en .env (VITE_API_URL)
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
@@ -7,19 +17,18 @@ const api = axios.create({
 
 // Antes de cada petición: si hay token guardado, se envía en la cabecera
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token')
+  const token = localStorage.getItem(CLAVE_TOKEN)
   if (token) config.headers.Authorization = `Bearer ${token}`
   return config
 })
 
-// Después de cada respuesta: si el token venció (401), se cierra la sesión
+// Después de cada respuesta: si el token venció o no es válido (401), se va al login
 api.interceptors.response.use(
   (respuesta) => respuesta,
   (error) => {
     const enviabaToken = Boolean(error.config?.headers?.Authorization)
     if (error.response?.status === 401 && enviabaToken) {
-      localStorage.removeItem('token')
-      localStorage.removeItem('usuario')
+      borrarSesionGuardada()
       window.location.href = '/login'
     }
     return Promise.reject(error)
