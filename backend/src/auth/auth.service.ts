@@ -16,6 +16,7 @@ import { Usuario } from '../usuarios/usuario.entity.js';
 import { Rol } from '../usuarios/rol.enum.js';
 import { LogAccesosService } from '../log-accesos/log-accesos.service.js';
 import { EventoAcceso } from '../log-accesos/log-acceso.entity.js';
+import { ConfiguracionService } from '../configuracion/configuracion.service.js';
 import { CaptchaService } from './captcha.service.js';
 import { CorreoService } from './correo.service.js';
 import { RegistroDto } from './dto/registro.dto.js';
@@ -35,6 +36,7 @@ export class AuthService {
     private readonly logAccesos: LogAccesosService,
     private readonly captchaService: CaptchaService,
     private readonly correoService: CorreoService,
+    private readonly configuracionService: ConfiguracionService,
     private readonly jwtService: JwtService,
     private readonly config: ConfigService,
   ) {}
@@ -93,7 +95,8 @@ export class AuthService {
     await this.logAccesos.registrar(EventoAcceso.INTENTO_FALLIDO, usuario.correo, req, usuario.id);
 
     if (intentos >= MAX_INTENTOS) {
-      const minutos = Number(this.config.get('MINUTOS_BLOQUEO', 5));
+      // Los minutos de bloqueo se leen de la tabla configuracion
+      const { minutosBloqueo: minutos } = await this.configuracionService.obtener();
       const bloqueadoHasta = new Date(Date.now() + minutos * 60 * 1000);
       await this.usuariosService.actualizar(usuario.id, { intentosFallidos: 0, bloqueadoHasta });
       await this.logAccesos.registrar(EventoAcceso.BLOQUEO, usuario.correo, req, usuario.id);

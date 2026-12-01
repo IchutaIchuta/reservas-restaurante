@@ -7,7 +7,7 @@ export default function RutaProtegida({ children, roles }) {
 
   if (verificando) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-gray-500">
+      <div className="min-h-screen flex items-center justify-center text-sm text-texto-suave">
         Verificando sesión...
       </div>
     )

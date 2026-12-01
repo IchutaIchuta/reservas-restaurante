@@ -46,12 +46,12 @@ export default function OlvideContrasena() {
           {errors.correo && <p className="error-campo">{errors.correo.message}</p>}
         </div>
 
-        <button type="submit" className="boton-primario" disabled={isSubmitting}>
+        <button type="submit" className="boton-primario w-full" disabled={isSubmitting}>
           {isSubmitting ? 'Enviando...' : 'Enviar enlace'}
         </button>
       </form>
 
-      <p className="text-center text-sm text-gray-600 mt-6">
+      <p className="text-center text-sm text-texto-suave mt-6">
         <Link to="/login" className="enlace">Volver a iniciar sesión</Link>
       </p>
     </TarjetaAuth>

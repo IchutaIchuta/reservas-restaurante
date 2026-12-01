@@ -101,7 +101,7 @@ export default function FormularioUsuario({ usuario, esMiCuenta, onGuardado, onC
             <option key={rol} value={rol}>{rol}</option>
           ))}
         </select>
-        {esMiCuenta && <p className="text-xs text-gray-500 mt-1">No puedes cambiar tu propio rol.</p>}
+        {esMiCuenta && <p className="ayuda-campo">No puedes cambiar tu propio rol.</p>}
       </div>
 
       <div>
@@ -133,14 +133,14 @@ export default function FormularioUsuario({ usuario, esMiCuenta, onGuardado, onC
         <button
           type="button"
           onClick={onCancelar}
-          className="rounded-lg border border-gray-300 px-4 py-2 text-gray-700 hover:bg-gray-50"
+          className="boton-secundario"
         >
           Cancelar
         </button>
         <button
           type="submit"
           disabled={isSubmitting}
-          className="rounded-lg bg-orange-600 px-4 py-2 font-semibold text-white hover:bg-orange-700 disabled:opacity-50"
+          className="boton-primario"
         >
           {isSubmitting ? 'Guardando...' : editando ? 'Guardar cambios' : 'Crear usuario'}
         </button>

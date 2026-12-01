@@ -109,12 +109,12 @@ export default function Registro() {
           {errors.confirmar && <p className="error-campo">{errors.confirmar.message}</p>}
         </div>
 
-        <button type="submit" className="boton-primario" disabled={isSubmitting}>
+        <button type="submit" className="boton-primario w-full" disabled={isSubmitting}>
           {isSubmitting ? 'Creando cuenta...' : 'Crear cuenta'}
         </button>
       </form>
 
-      <p className="text-center text-sm text-gray-600 mt-6">
+      <p className="text-center text-sm text-texto-suave mt-6">
         ¿Ya tienes cuenta?{' '}
         <Link to="/login" className="enlace">Inicia sesión</Link>
       </p>

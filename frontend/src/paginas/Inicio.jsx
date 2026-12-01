@@ -1,32 +1,44 @@
 import { Link } from 'react-router-dom'
+import { Clock } from 'lucide-react'
 import { useAuth } from '../contexto/AuthContext.jsx'
-import { NOMBRES_ROL, paginasDelRol } from '../config/menu.js'
+import { useConfiguracion } from '../contexto/ConfiguracionContext.jsx'
+import { NOMBRES_ROL, paginasDelMenu } from '../config/menu.js'
 
 // Página de inicio dentro del layout: saludo y accesos rápidos según el rol
 export default function Inicio() {
   const { usuario } = useAuth()
-  const accesos = paginasDelRol(usuario.rol).filter((pagina) => pagina.ruta !== '/inicio')
+  const { configuracion } = useConfiguracion()
+  const accesos = paginasDelMenu(usuario.rol).filter((pagina) => pagina.ruta !== '/inicio')
 
   return (
     <div className="max-w-5xl">
-      <div className="rounded-2xl bg-white p-6 shadow-sm mb-6">
-        <p className="text-sm text-gray-500">Bienvenido,</p>
-        <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">{usuario.nombreCompleto}</h1>
-        <span className="mt-2 inline-block rounded-full bg-orange-100 px-3 py-1 text-sm font-medium text-orange-700">
-          {NOMBRES_ROL[usuario.rol]}
-        </span>
+      <div className="tarjeta mb-8 flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="titulo-pagina">Hola, {usuario.nombreCompleto}</h1>
+          <p className="mt-1 text-sm text-texto-suave">
+            Ingresaste como <span className="font-medium text-texto">{NOMBRES_ROL[usuario.rol]}</span>
+          </p>
+        </div>
+        {configuracion.horaApertura && (
+          <p className="flex items-center gap-2 text-sm text-texto-suave">
+            <Clock size={18} strokeWidth={1.75} />
+            Horario de atención: {configuracion.horaApertura} a {configuracion.horaCierre}
+          </p>
+        )}
       </div>
 
-      <h2 className="text-lg font-semibold text-gray-700 mb-3">Accesos rápidos</h2>
-      <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-        {accesos.map((pagina) => (
+      <h2 className="mb-3 text-base font-semibold">Accesos rápidos</h2>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {accesos.map(({ ruta, texto, icono: Icono }) => (
           <Link
-            key={pagina.ruta}
-            to={pagina.ruta}
-            className="flex items-center gap-4 rounded-xl bg-white p-4 shadow-sm hover:shadow-md hover:ring-2 hover:ring-orange-200 transition"
+            key={ruta}
+            to={ruta}
+            className="tarjeta flex items-center gap-3 p-4 transition-colors hover:border-acento/40 hover:bg-acento-suave/40"
           >
-            <span className="text-3xl">{pagina.icono}</span>
-            <span className="font-medium text-gray-700">{pagina.texto}</span>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-texto-suave">
+              <Icono size={18} strokeWidth={1.75} />
+            </span>
+            <span className="text-sm font-medium">{texto}</span>
           </Link>
         ))}
       </div>

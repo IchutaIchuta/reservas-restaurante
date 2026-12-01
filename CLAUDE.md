@@ -95,6 +95,7 @@ Al iniciar el sistema se crea un ADMIN por defecto mediante seed.
 - TypeORM con `synchronize: true` solo en desarrollo.
 - Frontend 100 % responsive (móvil primero). Menú lateral en PC, menú hamburguesa en móvil; opciones según el rol.
 - Código simple y legible, fácil de explicar en la presentación. Sin abstracciones innecesarias.
+- El ADMIN puede hacer todo lo de Recepción: los endpoints de Recepción usan `@Roles(Rol.RECEPCION, Rol.ADMIN)` y en `frontend/src/config/menu.js` sus rutas incluyen `ADMIN` en `roles` (el campo `menu` decide quién las ve en el menú).
 
 ## 9. Forma de trabajo
 - Se trabaja POR MÓDULOS, en el orden de la sección 10. Terminar y probar un módulo antes de pasar al siguiente.
@@ -122,3 +123,15 @@ Al iniciar el sistema se crea un ADMIN por defecto mediante seed.
 - [x] Módulo 0 — Configuración inicial: backend NestJS (TypeORM + PostgreSQL, /api, ValidationPipe, CORS, Swagger en /api/docs, GET /api/estado) y frontend Vite + Tailwind + Router + Axios con página de inicio que muestra el estado.
 - [x] Módulo 1 — Autenticación y usuarios: entidades `usuarios` y `log_accesos`, seed del ADMIN desde `.env`, CAPTCHA (svg-captcha, en memoria, 5 min, un solo uso), registro (siempre CLIENTE, rechaza contraseña DÉBIL, bcrypt), login con bloqueo de 5 min al 3.er intento fallido, JWT + `JwtAuthGuard` + `RolesGuard` + `@Roles()`, logout, perfil, log de accesos (INGRESO/SALIDA/INTENTO_FALLIDO/BLOQUEO con IP y navegador resumido), recuperar contraseña (token SHA-256, 15 min, Nodemailer o consola). Frontend: login con CAPTCHA y cuenta regresiva de bloqueo, registro con barra de fortaleza, olvidé/restablecer contraseña, AuthContext + interceptor Axios + rutas protegidas, página temporal `/bienvenido`. Nota: `minutos_bloqueo` se lee por ahora de `MINUTOS_BLOQUEO` en el `.env`; pasará a la tabla `configuracion` en el Módulo 3.
 - [x] Módulo 2 — Layout y usuarios: corregido el inicio de sesión que tomaba datos de otro proyecto en el mismo `localhost:5173` (ahora claves `reservas_token`/`reservas_usuario` y validación con `GET /api/auth/perfil` al abrir la app). Layout responsive (menú lateral en PC, hamburguesa en móvil, usuario + rol + cerrar sesión con confirmación), menú y rutas por rol desde `frontend/src/config/menu.js` (páginas pendientes muestran "Próximamente"), redirección al login si el token no es válido. Gestión de usuarios (ADMIN): `GET/POST /api/usuarios`, `GET/PATCH /api/usuarios/:id`, `PATCH /api/usuarios/:id/desactivar|restaurar|desbloquear`, con búsqueda, filtro por rol, ver inactivos, validación de fortaleza; el ADMIN no puede desactivarse ni cambiar su propio rol.
+- [x] Módulo 3 — Configuración del restaurante: entidad `configuracion` (fila única, seed con valores iniciales), `GET /api/configuracion` público y `PUT /api/configuracion` solo ADMIN, con validaciones (cierre posterior a la apertura, el turno cabe en el horario, enteros con rangos). El login lee `minutos_bloqueo` de la tabla (se quitó `MINUTOS_BLOQUEO` del `.env`). Frontend: página Configuración en 4 grupos; el nombre del restaurante y el horario se muestran en el menú, el login y el inicio (`ConfiguracionContext`). Además: rediseño según la sección 12 (lucide-react, Inter, paleta sobria, sin emojis) y el ADMIN puede entrar a las rutas de Recepción.
+
+## 12. Diseño del frontend
+- Estilo sobrio y profesional, tipo panel administrativo. NADA de emojis en la interfaz.
+- Íconos con la librería lucide-react (outline, tamaño 18-20px), solo donde ayuden.
+- Paleta: fondo gris muy claro (#F8FAFC), tarjetas blancas con borde fino gris (#E2E8F0) y sombra mínima, texto gris oscuro (#1E293B). Un solo color de acento para botones y enlaces principales: naranja quemado sobrio (#C2410C).
+- Sin degradados, sin animaciones llamativas; solo transiciones suaves en hover.
+- Tipografía Inter (o la del sistema), títulos en peso semibold, tamaños moderados.
+- Tablas limpias con encabezado gris claro, filas con separador fino; estados como badges discretos (verde, amarillo, rojo, gris).
+- Botones: primario relleno con el acento, secundario con borde, peligro en rojo.
+- Mobile first, con buen espaciado.
+- Implementación: los colores están como tokens en `frontend/src/index.css` (`bg-fondo`, `border-borde`, `text-texto`, `text-texto-suave`, `bg-acento`, `bg-acento-suave`) y hay clases reutilizables: `.tarjeta`, `.titulo-pagina`, `.campo`, `.etiqueta`, `.ayuda-campo`, `.error-campo`, `.boton-primario`, `.boton-secundario`, `.boton-peligro`, `.enlace`, `.badge-verde|amarillo|rojo|gris`, `.tabla`. Usarlas en lugar de repetir utilidades.

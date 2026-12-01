@@ -11,11 +11,13 @@ import Restablecer from './paginas/Restablecer.jsx'
 import Inicio from './paginas/Inicio.jsx'
 import Proximamente from './paginas/Proximamente.jsx'
 import Usuarios from './paginas/usuarios/Usuarios.jsx'
+import Configuracion from './paginas/Configuracion.jsx'
 
 // Páginas que ya existen; las demás muestran "Próximamente"
 const COMPONENTES = {
   '/inicio': <Inicio />,
   '/usuarios': <Usuarios />,
+  '/configuracion': <Configuracion />,
 }
 
 export default function App() {
@@ -52,9 +54,7 @@ export default function App() {
             path={pagina.ruta}
             element={
               <RutaProtegida roles={pagina.roles}>
-                {COMPONENTES[pagina.ruta] ?? (
-                  <Proximamente titulo={pagina.texto} icono={pagina.icono} />
-                )}
+                {COMPONENTES[pagina.ruta] ?? <Proximamente titulo={pagina.texto} icono={pagina.icono} />}
               </RutaProtegida>
             }
           />

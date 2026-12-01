@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import api from '../api/cliente.js'
+import Alerta from '../componentes/Alerta.jsx'
 
+// Página técnica: comprueba que la API y la base de datos respondan
 export default function EstadoSistema() {
   const [estado, setEstado] = useState(null)
   const [error, setError] = useState('')
@@ -10,27 +12,23 @@ export default function EstadoSistema() {
     api
       .get('/estado')
       .then((respuesta) => setEstado(respuesta.data))
-      .catch(() => setError('No se pudo conectar con la API. ¿Está levantado el backend?'))
+      .catch(() => setError('No se pudo conectar con la API. Revisa que el backend esté levantado.'))
       .finally(() => setCargando(false))
   }, [])
 
   return (
-    <main className="min-h-screen bg-gray-100 flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white rounded-xl shadow p-6">
-        <h1 className="text-2xl font-bold text-gray-800 mb-1">Reservas Restaurante</h1>
-        <p className="text-gray-500 mb-6">Estado del sistema</p>
+    <main className="min-h-screen flex items-center justify-center p-4">
+      <div className="tarjeta w-full max-w-md p-6">
+        <h1 className="text-lg font-semibold">Estado del sistema</h1>
+        <p className="mb-6 text-sm text-texto-suave">Conexión con la API y la base de datos.</p>
 
-        {cargando && <p className="text-gray-600">Verificando...</p>}
-
-        {error && (
-          <p className="rounded-lg bg-red-100 text-red-700 p-3">{error}</p>
-        )}
+        {cargando && <p className="text-sm text-texto-suave">Verificando...</p>}
+        <Alerta>{error}</Alerta>
 
         {estado && (
-          <ul className="space-y-3">
+          <ul className="divide-y divide-borde text-sm">
             <Fila etiqueta="API" valor={estado.api} />
             <Fila etiqueta="Base de datos" valor={estado.baseDatos} />
-            <li className="text-sm text-gray-600 pt-2">{estado.mensaje}</li>
           </ul>
         )}
       </div>
@@ -39,17 +37,10 @@ export default function EstadoSistema() {
 }
 
 function Fila({ etiqueta, valor }) {
-  const correcto = valor === 'ok'
   return (
-    <li className="flex items-center justify-between">
-      <span className="text-gray-700">{etiqueta}</span>
-      <span
-        className={`px-3 py-1 rounded-full text-sm font-medium ${
-          correcto ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
-        }`}
-      >
-        {correcto ? 'Funcionando' : 'Con error'}
-      </span>
+    <li className="flex items-center justify-between py-3">
+      <span>{etiqueta}</span>
+      {valor === 'ok' ? <span className="badge-verde">Funcionando</span> : <span className="badge-rojo">Con error</span>}
     </li>
   )
 }

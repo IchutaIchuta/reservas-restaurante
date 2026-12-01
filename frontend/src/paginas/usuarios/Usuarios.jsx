@@ -1,16 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Plus, Search } from 'lucide-react'
 import api, { mensajeError } from '../../api/cliente.js'
 import { useAuth } from '../../contexto/AuthContext.jsx'
 import Alerta from '../../componentes/Alerta.jsx'
 import Modal from '../../componentes/Modal.jsx'
 import ModalConfirmar from '../../componentes/ModalConfirmar.jsx'
 import FormularioUsuario from './FormularioUsuario.jsx'
-
-const COLOR_ROL = {
-  ADMIN: 'bg-purple-100 text-purple-700',
-  RECEPCION: 'bg-blue-100 text-blue-700',
-  CLIENTE: 'bg-gray-100 text-gray-700',
-}
 
 function estaBloqueado(usuario) {
   return usuario.bloqueadoHasta && new Date(usuario.bloqueadoHasta) > new Date()
@@ -91,22 +86,23 @@ export default function Usuarios() {
   // Botones de acción de cada usuario (se usan en la tabla y en las tarjetas)
   function acciones(u) {
     const esYo = u.id === yo.id
+    const claseAccion = 'text-sm font-medium transition-colors disabled:opacity-50'
     return (
-      <div className="flex flex-wrap gap-2">
-        <button onClick={() => setFormulario({ usuario: u })} className="text-sm font-medium text-orange-700 hover:underline">
+      <div className="flex flex-wrap gap-x-4 gap-y-1">
+        <button onClick={() => setFormulario({ usuario: u })} className={`${claseAccion} text-acento hover:text-acento-oscuro`}>
           Editar
         </button>
         {estaBloqueado(u) && (
           <button
             onClick={() => ejecutar(() => api.patch(`/usuarios/${u.id}/desbloquear`))}
             disabled={procesando}
-            className="text-sm font-medium text-amber-700 hover:underline"
+            className={`${claseAccion} text-texto-suave hover:text-texto`}
           >
             Desbloquear
           </button>
         )}
         {u.activo && !esYo && (
-          <button onClick={() => setADesactivar(u)} className="text-sm font-medium text-red-600 hover:underline">
+          <button onClick={() => setADesactivar(u)} className={`${claseAccion} text-red-600 hover:text-red-700`}>
             Desactivar
           </button>
         )}
@@ -114,7 +110,7 @@ export default function Usuarios() {
           <button
             onClick={() => ejecutar(() => api.patch(`/usuarios/${u.id}/restaurar`))}
             disabled={procesando}
-            className="text-sm font-medium text-green-700 hover:underline"
+            className={`${claseAccion} text-texto-suave hover:text-texto`}
           >
             Restaurar
           </button>
@@ -124,46 +120,53 @@ export default function Usuarios() {
   }
 
   function estado(u) {
-    if (!u.activo) return <span className="rounded-full bg-gray-200 px-2 py-0.5 text-xs text-gray-600">Inactivo</span>
-    if (estaBloqueado(u)) return <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800">Bloqueado</span>
-    return <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs text-green-700">Activo</span>
+    if (!u.activo) return <span className="badge-gris">Inactivo</span>
+    if (estaBloqueado(u)) return <span className="badge-amarillo">Bloqueado</span>
+    return <span className="badge-verde">Activo</span>
   }
+
+  const marcaYo = (u) => u.id === yo.id && <span className="ml-1 text-xs font-normal text-texto-suave">(tú)</span>
 
   return (
     <div className="max-w-6xl">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
-        <h1 className="text-2xl font-bold text-gray-800">Usuarios</h1>
-        <button
-          onClick={() => setFormulario({ usuario: null })}
-          className="rounded-lg bg-orange-600 px-4 py-2 font-semibold text-white hover:bg-orange-700"
-        >
-          + Nuevo personal
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="titulo-pagina">Usuarios</h1>
+          <p className="mt-1 text-sm text-texto-suave">Personal del restaurante y clientes registrados.</p>
+        </div>
+        <button onClick={() => setFormulario({ usuario: null })} className="boton-primario">
+          <Plus size={18} strokeWidth={1.75} />
+          Nuevo personal
         </button>
       </div>
 
       {/* Filtros */}
-      <div className="rounded-xl bg-white p-4 shadow-sm mb-4 grid gap-3 sm:grid-cols-[1fr_200px_auto] sm:items-center">
-        <input
-          className="campo"
-          placeholder="Buscar por nombre o correo..."
-          value={buscar}
-          onChange={(e) => setBuscar(e.target.value)}
-          maxLength={120}
-        />
-        <select className="campo" value={rol} onChange={(e) => setRol(e.target.value)}>
+      <div className="tarjeta mb-4 grid gap-3 p-4 sm:grid-cols-[1fr_200px_auto] sm:items-center">
+        <div className="relative">
+          <Search size={18} strokeWidth={1.75} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <input
+            className="campo pl-10"
+            placeholder="Buscar por nombre o correo"
+            aria-label="Buscar por nombre o correo"
+            value={buscar}
+            onChange={(e) => setBuscar(e.target.value)}
+            maxLength={120}
+          />
+        </div>
+        <select className="campo" aria-label="Filtrar por rol" value={rol} onChange={(e) => setRol(e.target.value)}>
           <option value="">Todos los roles</option>
-          <option value="ADMIN">ADMIN</option>
-          <option value="RECEPCION">RECEPCION</option>
-          <option value="CLIENTE">CLIENTE</option>
+          <option value="ADMIN">Administrador</option>
+          <option value="RECEPCION">Recepción</option>
+          <option value="CLIENTE">Cliente</option>
         </select>
-        <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer select-none">
+        <label className="flex cursor-pointer select-none items-center gap-2 text-sm text-texto">
           <input
             type="checkbox"
             className="peer sr-only"
             checked={verInactivos}
             onChange={(e) => setVerInactivos(e.target.checked)}
           />
-          <span className="relative h-6 w-11 rounded-full bg-gray-300 transition peer-checked:bg-orange-600 after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition peer-checked:after:translate-x-5" />
+          <span className="relative h-5 w-9 rounded-full bg-slate-300 transition-colors peer-checked:bg-acento peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-acento after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-4" />
           Ver inactivos
         </label>
       </div>
@@ -172,39 +175,35 @@ export default function Usuarios() {
       <Alerta>{error}</Alerta>
 
       {cargando ? (
-        <p className="text-gray-500">Cargando...</p>
+        <p className="text-sm text-texto-suave">Cargando...</p>
       ) : usuarios.length === 0 ? (
-        <div className="rounded-xl bg-white p-8 text-center text-gray-500 shadow-sm">
-          No se encontraron usuarios{verInactivos ? ' inactivos' : ''}.
+        <div className="tarjeta p-8 text-center text-sm text-texto-suave">
+          No hay usuarios{verInactivos ? ' inactivos' : ''} que coincidan con la búsqueda.
         </div>
       ) : (
         <>
           {/* Tabla (PC) */}
-          <div className="hidden md:block overflow-x-auto rounded-xl bg-white shadow-sm">
-            <table className="w-full text-sm">
-              <thead className="bg-gray-50 text-left text-gray-600">
+          <div className="tarjeta hidden overflow-x-auto md:block">
+            <table className="tabla">
+              <thead>
                 <tr>
-                  <th className="px-4 py-3 font-medium">Nombre</th>
-                  <th className="px-4 py-3 font-medium">Correo</th>
-                  <th className="px-4 py-3 font-medium">Celular</th>
-                  <th className="px-4 py-3 font-medium">Rol</th>
-                  <th className="px-4 py-3 font-medium">Estado</th>
-                  <th className="px-4 py-3 font-medium">Acciones</th>
+                  <th>Nombre</th>
+                  <th>Correo</th>
+                  <th>Celular</th>
+                  <th>Rol</th>
+                  <th>Estado</th>
+                  <th>Acciones</th>
                 </tr>
               </thead>
-              <tbody className="divide-y">
+              <tbody>
                 {usuarios.map((u) => (
-                  <tr key={u.id} className="hover:bg-gray-50">
-                    <td className="px-4 py-3 font-medium text-gray-800">
-                      {u.nombreCompleto} {u.id === yo.id && <span className="text-xs text-gray-400">(tú)</span>}
-                    </td>
-                    <td className="px-4 py-3 text-gray-600">{u.correo}</td>
-                    <td className="px-4 py-3 text-gray-600">{u.celular ?? '—'}</td>
-                    <td className="px-4 py-3">
-                      <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${COLOR_ROL[u.rol]}`}>{u.rol}</span>
-                    </td>
-                    <td className="px-4 py-3">{estado(u)}</td>
-                    <td className="px-4 py-3">{acciones(u)}</td>
+                  <tr key={u.id} className="transition-colors hover:bg-slate-50">
+                    <td className="font-medium">{u.nombreCompleto}{marcaYo(u)}</td>
+                    <td className="text-texto-suave">{u.correo}</td>
+                    <td className="text-texto-suave">{u.celular ?? '—'}</td>
+                    <td><span className="badge-gris">{u.rol}</span></td>
+                    <td>{estado(u)}</td>
+                    <td>{acciones(u)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -212,18 +211,16 @@ export default function Usuarios() {
           </div>
 
           {/* Tarjetas (celular) */}
-          <div className="md:hidden space-y-3">
+          <div className="space-y-3 md:hidden">
             {usuarios.map((u) => (
-              <div key={u.id} className="rounded-xl bg-white p-4 shadow-sm">
-                <div className="flex items-start justify-between gap-2 mb-1">
-                  <p className="font-semibold text-gray-800">
-                    {u.nombreCompleto} {u.id === yo.id && <span className="text-xs text-gray-400">(tú)</span>}
-                  </p>
-                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${COLOR_ROL[u.rol]}`}>{u.rol}</span>
+              <div key={u.id} className="tarjeta p-4">
+                <div className="mb-1 flex items-start justify-between gap-2">
+                  <p className="font-medium">{u.nombreCompleto}{marcaYo(u)}</p>
+                  <span className="badge-gris shrink-0">{u.rol}</span>
                 </div>
-                <p className="text-sm text-gray-600 break-all">{u.correo}</p>
-                <p className="text-sm text-gray-600 mb-2">{u.celular ?? 'Sin celular'}</p>
-                <div className="flex items-center justify-between gap-2">
+                <p className="break-all text-sm text-texto-suave">{u.correo}</p>
+                <p className="mb-3 text-sm text-texto-suave">{u.celular ?? 'Sin celular'}</p>
+                <div className="flex items-center justify-between gap-2 border-t border-borde pt-3">
                   {estado(u)}
                   {acciones(u)}
                 </div>

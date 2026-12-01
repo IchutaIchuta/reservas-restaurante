@@ -5,6 +5,7 @@ import api, { mensajeError } from '../api/cliente.js'
 import { useAuth } from '../contexto/AuthContext.jsx'
 import TarjetaAuth from '../componentes/TarjetaAuth.jsx'
 import Alerta from '../componentes/Alerta.jsx'
+import { RefreshCw } from 'lucide-react'
 
 // Convierte segundos en "m:ss"
 function formatearTiempo(segundos) {
@@ -76,7 +77,7 @@ export default function Login() {
       {bloqueado && (
         <Alerta tipo="aviso">
           Tu cuenta está bloqueada por demasiados intentos fallidos. Podrás intentar de nuevo en{' '}
-          <strong className="font-mono text-base">{formatearTiempo(segundosBloqueo)}</strong>
+          <strong className="tabular-nums">{formatearTiempo(segundosBloqueo)}</strong>
         </Alerta>
       )}
 
@@ -108,7 +109,7 @@ export default function Login() {
         <div>
           <label className="etiqueta" htmlFor="captchaTexto">Escribe el texto de la imagen</label>
           <div className="flex items-center gap-2 mb-2">
-            <div className="flex-1 h-14 rounded-lg border border-gray-200 bg-gray-50 flex items-center justify-center overflow-hidden">
+            <div className="flex-1 h-14 rounded-lg border border-borde bg-slate-50 flex items-center justify-center overflow-hidden">
               {captcha ? (
                 <img
                   src={`data:image/svg+xml;utf8,${encodeURIComponent(captcha.svg)}`}
@@ -116,16 +117,17 @@ export default function Login() {
                   className="h-full"
                 />
               ) : (
-                <span className="text-sm text-gray-400">Cargando...</span>
+                <span className="text-sm text-texto-suave">Cargando...</span>
               )}
             </div>
             <button
               type="button"
               onClick={cargarCaptcha}
-              className="h-14 px-3 rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-100"
+              className="boton-secundario h-14 px-3"
               title="Cargar otra imagen"
+              aria-label="Cargar otra imagen"
             >
-              ↻
+              <RefreshCw size={18} strokeWidth={1.75} />
             </button>
           </div>
           <input
@@ -143,12 +145,12 @@ export default function Login() {
           </Link>
         </div>
 
-        <button type="submit" className="boton-primario" disabled={isSubmitting || bloqueado}>
+        <button type="submit" className="boton-primario w-full" disabled={isSubmitting || bloqueado}>
           {isSubmitting ? 'Ingresando...' : 'Ingresar'}
         </button>
       </form>
 
-      <p className="text-center text-sm text-gray-600 mt-6">
+      <p className="text-center text-sm text-texto-suave mt-6">
         ¿No tienes cuenta?{' '}
         <Link to="/registro" className="enlace">Regístrate</Link>
       </p>

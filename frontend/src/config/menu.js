@@ -1,6 +1,17 @@
-// Nombre que se muestra arriba del menú.
-// En el Módulo 3 se leerá de la configuración del restaurante.
-export const NOMBRE_RESTAURANTE = 'Reservas Restaurante'
+import {
+  Armchair,
+  BookOpen,
+  CalendarDays,
+  CalendarPlus,
+  ChartColumn,
+  ClipboardList,
+  House,
+  Phone,
+  Settings,
+  ShieldCheck,
+  Users,
+  UtensilsCrossed,
+} from 'lucide-react'
 
 export const NOMBRES_ROL = {
   ADMIN: 'Administrador',
@@ -8,31 +19,35 @@ export const NOMBRES_ROL = {
   CLIENTE: 'Cliente',
 }
 
-// Todas las páginas de la app: el menú y la protección de rutas salen de esta lista.
-// "roles" indica quién la ve en el menú y quién puede entrar a la URL.
+// Todas las páginas internas. El menú y la protección de rutas salen de esta lista.
+//  - roles: quién puede entrar a la URL
+//  - menu:  quién la ve en su menú (si no se indica, los mismos de "roles")
+// El ADMIN puede entrar a todo lo de Recepción (CLAUDE.md, sección 4),
+// pero en su menú ve sus propias opciones.
 export const PAGINAS = [
-  { ruta: '/inicio', texto: 'Inicio', icono: '🏠', roles: ['CLIENTE', 'RECEPCION', 'ADMIN'] },
+  { ruta: '/inicio', texto: 'Inicio', icono: House, roles: ['CLIENTE', 'RECEPCION', 'ADMIN'] },
 
   // CLIENTE
-  { ruta: '/carta', texto: 'Carta', icono: '📖', roles: ['CLIENTE'] },
-  { ruta: '/reservas/nueva', texto: 'Nueva reserva', icono: '➕', roles: ['CLIENTE'] },
-  { ruta: '/mis-reservas', texto: 'Mis reservas', icono: '📅', roles: ['CLIENTE'] },
+  { ruta: '/carta', texto: 'Carta', icono: BookOpen, roles: ['CLIENTE'] },
+  { ruta: '/reservas/nueva', texto: 'Nueva reserva', icono: CalendarPlus, roles: ['CLIENTE'] },
+  { ruta: '/mis-reservas', texto: 'Mis reservas', icono: CalendarDays, roles: ['CLIENTE'] },
 
-  // RECEPCION
-  { ruta: '/reservas-del-dia', texto: 'Reservas del día', icono: '📋', roles: ['RECEPCION'] },
-  { ruta: '/reservas/telefonica', texto: 'Nueva reserva telefónica', icono: '📞', roles: ['RECEPCION'] },
-  { ruta: '/carta/disponibilidad', texto: 'Carta (disponibilidad)', icono: '🍽️', roles: ['RECEPCION'] },
+  // RECEPCION (y ADMIN)
+  { ruta: '/reservas-del-dia', texto: 'Reservas del día', icono: ClipboardList, roles: ['RECEPCION', 'ADMIN'], menu: ['RECEPCION'] },
+  { ruta: '/reservas/telefonica', texto: 'Nueva reserva telefónica', icono: Phone, roles: ['RECEPCION', 'ADMIN'], menu: ['RECEPCION'] },
+  { ruta: '/carta/disponibilidad', texto: 'Carta (disponibilidad)', icono: UtensilsCrossed, roles: ['RECEPCION', 'ADMIN'], menu: ['RECEPCION'] },
 
   // ADMIN
-  { ruta: '/reservas', texto: 'Reservas', icono: '📋', roles: ['ADMIN'] },
-  { ruta: '/mesas', texto: 'Mesas', icono: '🪑', roles: ['ADMIN'] },
-  { ruta: '/carta/gestion', texto: 'Carta (categorías y platos)', icono: '🍽️', roles: ['ADMIN'] },
-  { ruta: '/usuarios', texto: 'Usuarios', icono: '👥', roles: ['ADMIN'] },
-  { ruta: '/log-accesos', texto: 'Log de accesos', icono: '🔐', roles: ['ADMIN'] },
-  { ruta: '/reportes', texto: 'Reportes', icono: '📊', roles: ['ADMIN'] },
-  { ruta: '/configuracion', texto: 'Configuración', icono: '⚙️', roles: ['ADMIN'] },
+  { ruta: '/reservas', texto: 'Reservas', icono: ClipboardList, roles: ['ADMIN'] },
+  { ruta: '/mesas', texto: 'Mesas', icono: Armchair, roles: ['ADMIN'] },
+  { ruta: '/carta/gestion', texto: 'Carta (categorías y platos)', icono: UtensilsCrossed, roles: ['ADMIN'] },
+  { ruta: '/usuarios', texto: 'Usuarios', icono: Users, roles: ['ADMIN'] },
+  { ruta: '/log-accesos', texto: 'Log de accesos', icono: ShieldCheck, roles: ['ADMIN'] },
+  { ruta: '/reportes', texto: 'Reportes', icono: ChartColumn, roles: ['ADMIN'] },
+  { ruta: '/configuracion', texto: 'Configuración', icono: Settings, roles: ['ADMIN'] },
 ]
 
-export function paginasDelRol(rol) {
-  return PAGINAS.filter((pagina) => pagina.roles.includes(rol))
+// Páginas que aparecen en el menú de un rol
+export function paginasDelMenu(rol) {
+  return PAGINAS.filter((pagina) => (pagina.menu ?? pagina.roles).includes(rol))
 }

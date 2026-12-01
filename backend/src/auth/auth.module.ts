@@ -4,6 +4,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { UsuariosModule } from '../usuarios/usuarios.module.js';
 import { LogAccesosModule } from '../log-accesos/log-accesos.module.js';
+import { ConfiguracionModule } from '../configuracion/configuracion.module.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { CaptchaService } from './captcha.service.js';
@@ -16,6 +17,7 @@ import { RolesGuard } from './guards/roles.guard.js';
   imports: [
     UsuariosModule,
     LogAccesosModule,
+    ConfiguracionModule,
     PassportModule,
     JwtModule.registerAsync({
       inject: [ConfigService],
