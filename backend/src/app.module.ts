@@ -1,0 +1,30 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { EstadoModule } from './estado/estado.module.js';
+
+@Module({
+  imports: [
+    // Lee las variables del archivo .env
+    ConfigModule.forRoot({ isGlobal: true }),
+
+    // Conexión a PostgreSQL con los datos del .env
+    TypeOrmModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        type: 'postgres',
+        host: config.get<string>('DB_HOST', 'localhost'),
+        port: Number(config.get('DB_PUERTO', 5432)),
+        username: config.get<string>('DB_USUARIO', 'postgres'),
+        password: config.get<string>('DB_PASSWORD'),
+        database: config.get<string>('DB_NOMBRE', 'reservas_db'),
+        autoLoadEntities: true,
+        // Crea/actualiza las tablas automáticamente solo en desarrollo
+        synchronize: config.get<string>('NODE_ENV') !== 'production',
+      }),
+    }),
+
+    EstadoModule,
+  ],
+})
+export class AppModule {}

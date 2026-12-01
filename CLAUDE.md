@@ -1,0 +1,122 @@
+# CLAUDE.md — Sistema de Reservas Online para Restaurante
+
+Proyecto individual (60 pts) de la materia Desarrollo Web Backend — UMSA.
+Autor: Ichuta Tuco Abraham.
+
+## 1. Objetivo
+Permitir que los clientes reserven una mesa del restaurante por internet (desde el celular o la PC)
+y que el personal del restaurante gestione esas reservas: confirmarlas, asignar mesa y registrar asistencia.
+La reserva es DE LA MESA, no de los platos. La carta se muestra solo para consulta.
+
+## 2. Stack
+- Frontend: React + Vite (JavaScript), React Router, Axios, Tailwind CSS, react-hook-form, Recharts.
+- Backend: NestJS + TypeScript, TypeORM, class-validator / class-transformer.
+- Base de datos: PostgreSQL (local en desarrollo).
+- Seguridad: JWT (@nestjs/jwt + passport-jwt), bcrypt, CAPTCHA propio (svg-captcha), bloqueo tras 3 intentos, log de accesos.
+- Correo (recuperar contraseña): Nodemailer + Gmail (contraseña de aplicación). En desarrollo, si no hay credenciales, imprimir el enlace en consola.
+- PDF: generado en el backend con pdfkit.
+- Documentación API: Swagger en `/api/docs`.
+- Despliegue (al final): Docker, Kubernetes (Minikube), hosting gratuito (Vercel + Render + Neon/Supabase).
+- Entorno: Windows 11, Node 24 (nvm-windows), VS Code, Git Bash.
+
+## 3. Estructura de carpetas
+```
+reservas-restaurante/
+├── CLAUDE.md
+├── backend/      (NestJS)
+└── frontend/     (React + Vite)
+```
+Backend organizado por módulos de NestJS: `auth`, `usuarios`, `log-accesos`, `configuracion`,
+`mesas`, `categorias`, `platos`, `reservas`, `reportes`.
+
+## 4. Roles
+| Rol | Qué hace |
+|---|---|
+| CLIENTE | Se registra solo. Ve la carta, crea reservas, ve "Mis reservas", cancela, descarga comprobante PDF. |
+| RECEPCION | Ve la bandeja de reservas, confirma (asigna mesa) o rechaza, marca Asistió / No asistió, registra reservas telefónicas, activa/desactiva "Disponible hoy" en platos. |
+| ADMIN | Todo lo de Recepción + CRUD de mesas, categorías, platos, usuarios del personal, configuración, log de accesos, reportes PDF y gráficos. |
+
+El personal (ADMIN, RECEPCION) solo lo crea el ADMIN. El registro público siempre crea CLIENTE.
+Al iniciar el sistema se crea un ADMIN por defecto mediante seed.
+
+## 5. Reglas de negocio
+### Reservas
+- Estados: PENDIENTE → CONFIRMADA → ASISTIO / NO_ASISTIO. También RECHAZADA (por recepción) y CANCELADA (por el cliente).
+- Origen: ONLINE (la hace el cliente) o TELEFONO (la registra Recepción con nombre y celular del cliente, sin cuenta).
+- Se puede reservar desde hoy hasta `dias_maximos_reserva` (30) días adelante.
+- Para el mismo día: al menos `anticipacion_minima_min` (60) minutos antes.
+- La hora debe estar dentro del horario de atención (`hora_apertura` – `hora_cierre`), y el turno completo debe terminar antes del cierre.
+- Cada reserva ocupa la mesa `duracion_turno_min` (120) minutos: hora_fin = hora_inicio + duración.
+- Una mesa NO puede tener dos reservas CONFIRMADAS cuyos horarios se crucen el mismo día.
+- Al crear la reserva se valida que exista al menos una mesa activa libre con capacidad >= personas.
+- Al confirmar, Recepción elige la mesa entre las libres con capacidad suficiente.
+- El cliente puede cancelar (PENDIENTE o CONFIRMADA) hasta `anticipacion_cancelacion_min` (120) minutos antes.
+- Tolerancia de llegada: `tolerancia_min` (15). Pasada la tolerancia, Recepción puede marcar NO_ASISTIO.
+- Cada reserva tiene un código legible (ej. `RES-000123`).
+- Comprobante PDF solo para reservas CONFIRMADAS.
+
+### Carta
+- Categorías y Platos con eliminación lógica.
+- Cada plato tiene `disponible_hoy` (agotado / disponible). La carta es solo consulta: NO hay pedidos ni pagos.
+- La carta se puede ver sin iniciar sesión.
+
+### Eliminación lógica
+- Todas las entidades de catálogo (usuarios, mesas, categorías, platos) tienen `activo: boolean`.
+- "Eliminar" = poner `activo = false`. Nunca DELETE físico. Los listados muestran solo activos, con opción de ver inactivos y restaurar (ADMIN).
+
+## 6. Seguridad (requisitos 9–13)
+- Registro: indicador de contraseña DÉBIL / INTERMEDIA / FUERTE en el frontend, y la misma validación en el backend.
+  - Débil: < 8 caracteres o solo un tipo de carácter.
+  - Intermedia: >= 8 caracteres y 2–3 tipos (minúsculas, mayúsculas, números, símbolos).
+  - Fuerte: >= 10 caracteres y los 4 tipos.
+  - No se permite registrar una contraseña DÉBIL.
+- Contraseñas guardadas con bcrypt (10 rondas). Nunca devolver el hash en las respuestas.
+- Login: correo + contraseña + CAPTCHA. El CAPTCHA se pide a `GET /api/auth/captcha` (devuelve id + SVG); el texto se guarda en memoria en el backend con expiración de 5 min y es de un solo uso.
+- 3 intentos fallidos → cuenta bloqueada `minutos_bloqueo` (5) minutos (`bloqueado_hasta`). Mostrar el tiempo restante.
+- JWT con expiración (ej. 8h). Guard de roles con decorador `@Roles()`.
+- Recuperar contraseña: el usuario pone su correo → se genera un token aleatorio (guardado hasheado, expira en 15 min) → se envía un enlace `/restablecer?token=...` → nueva contraseña (misma validación de fortaleza). Responder siempre el mismo mensaje exista o no el correo.
+- Log de accesos: usuario, correo, IP, evento (INGRESO, SALIDA, INTENTO_FALLIDO, BLOQUEO), navegador (user-agent resumido), fecha y hora. SALIDA se registra con `POST /api/auth/logout`.
+
+## 7. Modelo de datos (inicial, se puede ajustar)
+- **usuarios**: id, nombre_completo, correo (único), celular, password_hash, rol, intentos_fallidos, bloqueado_hasta, token_recuperacion_hash, token_recuperacion_expira, activo, creado_en, actualizado_en
+- **log_accesos**: id, usuario_id (nullable), correo, ip, evento, navegador, fecha_hora
+- **configuracion** (una sola fila): nombre_restaurante, hora_apertura, hora_cierre, duracion_turno_min, dias_maximos_reserva, anticipacion_minima_min, anticipacion_cancelacion_min, tolerancia_min, minutos_bloqueo
+- **mesas**: id, numero (único), capacidad, ubicacion, activo
+- **categorias**: id, nombre, activo
+- **platos**: id, categoria_id, nombre, descripcion, precio, imagen_url, disponible_hoy, activo
+- **reservas**: id, codigo, cliente_id (nullable), nombre_contacto, celular_contacto, fecha, hora_inicio, hora_fin, personas, observacion, mesa_id (nullable), estado, motivo_rechazo, origen, registrado_por_id (nullable), creado_en, actualizado_en
+
+## 8. Convenciones
+- Nombres de tablas, columnas, variables y endpoints en español, snake_case en BD, camelCase en TS.
+- Prefijo global de la API: `/api`.
+- Cada endpoint documentado en Swagger (`@ApiTags`, `@ApiOperation`, `@ApiBearerAuth`, DTOs con `@ApiProperty`).
+- Toda entrada validada con DTOs (class-validator) + `ValidationPipe` global con `whitelist: true`. Mensajes de error en español.
+- Variables sensibles en `.env` (nunca subir `.env`; sí subir `.env.example`).
+- TypeORM con `synchronize: true` solo en desarrollo.
+- Frontend 100 % responsive (móvil primero). Menú lateral en PC, menú hamburguesa en móvil; opciones según el rol.
+- Código simple y legible, fácil de explicar en la presentación. Sin abstracciones innecesarias.
+
+## 9. Forma de trabajo
+- Se trabaja POR MÓDULOS, en el orden de la sección 10. Terminar y probar un módulo antes de pasar al siguiente.
+- No adelantar módulos ni agregar funcionalidades no pedidas sin preguntar.
+- Al terminar cada módulo: explicar cómo probarlo (Swagger y/o pantalla) y actualizar la sección 11.
+- Hacer commit al terminar cada módulo con un mensaje claro.
+
+## 10. Plan de módulos
+| # | Módulo | Requisitos |
+|---|---|---|
+| 0 | Configuración inicial: backend NestJS + conexión PostgreSQL + Swagger; frontend Vite + Tailwind + Router; Git | 4, 5, 15 |
+| 1 | Autenticación y usuarios: registro con fortaleza, bcrypt, login + CAPTCHA, bloqueo, JWT y roles, logout, log de accesos, recuperar contraseña, seed ADMIN | 9–13 |
+| 2 | Layout y menú por rol (responsive) + gestión de usuarios del personal (ADMIN) | 2, 3, 14 |
+| 3 | Configuración del restaurante (horarios y parámetros) | — |
+| 4 | Mesas (CRUD con eliminación lógica) | 3, 6 |
+| 5 | Carta: Categorías y Platos (CRUD + disponible hoy + vista pública) | 3, 6 |
+| 6 | Reservas: cliente (crear, mis reservas, cancelar), recepción (bandeja, confirmar/rechazar, asistencia, reserva telefónica) | 1, 6 |
+| 7 | Reportes PDF (reservas por rango de fechas, comprobante) + gráficos (reservas por día y por estado) + panel de inicio | 7, 8 |
+| 8 | Visor del log de accesos (ADMIN) con filtros | 13 |
+| 9 | Docker (docker-compose) + Kubernetes (Minikube) | 18, 19 |
+| 10 | Subir a GitHub + despliegue gratuito | 16, 17 |
+| 11 | (Opcional) Agente inteligente: chatbot que consulte disponibilidad y la carta | 20 |
+
+## 11. Avance
+- [x] Módulo 0 — Configuración inicial: backend NestJS (TypeORM + PostgreSQL, /api, ValidationPipe, CORS, Swagger en /api/docs, GET /api/estado) y frontend Vite + Tailwind + Router + Axios con página de inicio que muestra el estado.
