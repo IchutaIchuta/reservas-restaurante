@@ -6,6 +6,7 @@ dist/
 dist-ssr/
 build/
 coverage/
+*.tsbuildinfo
 
 # Variables de entorno (nunca subir; sí subir .env.example)
 .env
