@@ -1,5 +1,6 @@
 import { Link, useSearchParams } from 'react-router-dom'
 import { ToggleRight } from 'lucide-react'
+import Pestanas from '../../componentes/Pestanas.jsx'
 import TabCategorias from './TabCategorias.jsx'
 import TabPlatos from './TabPlatos.jsx'
 
@@ -26,23 +27,12 @@ export default function CartaGestion() {
         </Link>
       </div>
 
-      <div role="tablist" aria-label="Secciones de la carta" className="mb-5 flex gap-6 border-b border-borde">
-        {PESTANAS.map((p) => (
-          <button
-            key={p.id}
-            role="tab"
-            id={`pestana-${p.id}`}
-            aria-selected={pestana === p.id}
-            aria-controls={`panel-${p.id}`}
-            onClick={() => setParametros({ pestana: p.id }, { replace: true })}
-            className={`-mb-px border-b-2 px-1 pb-2.5 text-sm font-medium transition-colors ${
-              pestana === p.id ? 'border-acento text-acento' : 'border-transparent text-texto-suave hover:text-texto'
-            }`}
-          >
-            {p.texto}
-          </button>
-        ))}
-      </div>
+      <Pestanas
+        pestanas={PESTANAS}
+        activa={pestana}
+        onCambiar={(id) => setParametros({ pestana: id }, { replace: true })}
+        etiqueta="Secciones de la carta"
+      />
 
       <div role="tabpanel" id={`panel-${pestana}`} aria-labelledby={`pestana-${pestana}`}>
         {pestana === 'platos' ? <TabPlatos /> : <TabCategorias />}

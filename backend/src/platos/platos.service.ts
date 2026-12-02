@@ -10,7 +10,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Plato } from './plato.entity.js';
 import { Categoria } from '../categorias/categoria.entity.js';
-import { fechaHoy } from '../comun/fecha.js';
+import { fechaHoy } from '../comun/zona-horaria.js';
 import { CrearPlatoDto } from './dto/crear-plato.dto.js';
 import { ActualizarPlatoDto } from './dto/actualizar-plato.dto.js';
 import { ListarPlatosDto } from './dto/listar-platos.dto.js';

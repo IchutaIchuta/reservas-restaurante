@@ -9,6 +9,7 @@ import { ConfiguracionModule } from './configuracion/configuracion.module.js';
 import { MesasModule } from './mesas/mesas.module.js';
 import { CategoriasModule } from './categorias/categorias.module.js';
 import { PlatosModule } from './platos/platos.module.js';
+import { ReservasModule } from './reservas/reservas.module.js';
 
 @Module({
   imports: [
@@ -39,6 +40,7 @@ import { PlatosModule } from './platos/platos.module.js';
     MesasModule,
     CategoriasModule,
     PlatosModule,
+    ReservasModule,
   ],
 })
 export class AppModule {}

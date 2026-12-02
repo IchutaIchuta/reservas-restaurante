@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Configuracion } from './configuracion.entity.js';
 import { ActualizarConfiguracionDto } from './dto/actualizar-configuracion.dto.js';
+import { aMinutos } from '../comun/zona-horaria.js';
 
 const ID_UNICO = 1;
 
@@ -19,12 +20,6 @@ const VALORES_INICIALES = {
   toleranciaMin: 15,
   minutosBloqueo: 5,
 };
-
-// "11:30" → 690 minutos desde la medianoche
-export function aMinutos(hora: string): number {
-  const [h, m] = hora.split(':').map(Number);
-  return h * 60 + m;
-}
 
 @Injectable()
 export class ConfiguracionService implements OnApplicationBootstrap {
