@@ -6,6 +6,7 @@ import Alerta from '../../componentes/Alerta.jsx'
 import Pestanas from '../../componentes/Pestanas.jsx'
 import ModalConfirmar from '../../componentes/ModalConfirmar.jsx'
 import TarjetaReserva from './TarjetaReserva.jsx'
+import BotonComprobante from '../../componentes/BotonComprobante.jsx'
 import { formatearFechaLarga } from '../../utils/formato.js'
 
 const PESTANAS = [
@@ -54,12 +55,14 @@ export default function MisReservas() {
     }
   }
 
-  // Botón Cancelar, o el motivo por el que ya no se puede (solo en Próximas)
+  // Comprobante (si está confirmada) y Cancelar, o el motivo por el que ya no se puede (solo en Próximas)
   function acciones(r) {
     if (tipo !== 'proximas') return null
     return (
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs text-texto-suave">{r.puedeCancelar ? '' : r.motivoNoCancelar}</p>
+        <div className="flex flex-col-reverse gap-2 self-stretch sm:flex-row sm:self-auto">
+        {r.estado === 'CONFIRMADA' && <BotonComprobante reserva={r} />}
         <button
           onClick={() => setACancelar(r)}
           disabled={!r.puedeCancelar}
@@ -68,6 +71,7 @@ export default function MisReservas() {
         >
           Cancelar reserva
         </button>
+        </div>
       </div>
     )
   }

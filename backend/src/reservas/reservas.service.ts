@@ -11,7 +11,9 @@ import { EstadoReserva, ESTADOS_VIGENTES, OrigenReserva } from './reserva.enums.
 import { ReglasReservaService } from './reglas-reserva.service.js';
 import { formatearReserva, generarCodigo, motivoNoCancelable } from './reserva.formato.js';
 import { Usuario } from '../usuarios/usuario.entity.js';
-import { fechaHoy } from '../comun/zona-horaria.js';
+import { ahora, fechaHoy } from '../comun/zona-horaria.js';
+import { Rol } from '../usuarios/rol.enum.js';
+import { generarComprobantePdf } from './comprobante.pdf.js';
 import { CrearReservaDto } from './dto/crear-reserva.dto.js';
 
 @Injectable()
@@ -98,6 +100,29 @@ export class ReservasService {
 
     await this.repo.update(id, { estado: EstadoReserva.CANCELADA });
     return { mensaje: `Reserva ${reserva.codigo} cancelada`, reserva: await this.obtenerFormateada(id) };
+  }
+
+  // Comprobante PDF: solo reservas CONFIRMADAS; el CLIENTE solo el de sus reservas
+  async comprobante(id: number, usuario: { id: number; rol: Rol }) {
+    const [reserva, config] = await Promise.all([
+      this.repo.findOne({ where: { id }, relations: { mesa: true } }),
+      this.reglas.obtenerConfiguracion(),
+    ]);
+    if (!reserva) throw new NotFoundException('La reserva no existe');
+    if (usuario.rol === Rol.CLIENTE && reserva.clienteId !== usuario.id) {
+      throw new ForbiddenException('Esta reserva no es tuya');
+    }
+    if (reserva.estado !== EstadoReserva.CONFIRMADA) {
+      throw new BadRequestException('El comprobante solo está disponible para reservas confirmadas');
+    }
+    const pdf = await generarComprobantePdf({
+      restaurante: config.nombreRestaurante,
+      reserva,
+      toleranciaMin: config.toleranciaMin,
+      anticipacionCancelacionMin: config.anticipacionCancelacionMin,
+      generado: ahora(),
+    });
+    return { pdf, nombre: `comprobante-${reserva.codigo}.pdf` };
   }
 
   // ================= Auxiliares =================

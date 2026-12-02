@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ArrowLeftRight, Check, MessageSquareText, Phone, UserRound, Users, X } from 'lucide-react'
 import { ESTADOS_RESERVA } from '../../../utils/reservas.js'
 import { formatearPersonas } from '../../../utils/formato.js'
+import BotonComprobante from '../../../componentes/BotonComprobante.jsx'
 
 // Botón que se puede tocar aunque la acción todavía no esté permitida:
 // en ese caso muestra el motivo (por ejemplo "No asistió se puede marcar desde las 19:15")
@@ -119,6 +120,9 @@ export default function FilaReserva({ reserva, onConfirmar, onRechazar, onCambia
           >
             <ArrowLeftRight size={18} strokeWidth={1.75} /> <span className="whitespace-nowrap">Cambiar mesa</span>
           </BotonAccion>
+          <div className="col-span-3 sm:col-span-1">
+            <BotonComprobante reserva={reserva} texto="Comprobante" className="w-full px-2 sm:w-36" />
+          </div>
         </div>
       )}
     </li>

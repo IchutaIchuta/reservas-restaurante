@@ -9,9 +9,10 @@ import {
   Post,
   Query,
   Req,
+  StreamableFile,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiProduces, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
@@ -106,6 +107,22 @@ export class ReservasController {
   @ApiResponse({ status: 404, description: 'La reserva no existe' })
   cancelar(@Param('id', idPipe) id: number, @Req() req: Request) {
     return this.reservasService.cancelar(id, usuarioDe(req).id);
+  }
+
+  @Get(':id/comprobante')
+  @Roles(Rol.CLIENTE, Rol.RECEPCION, Rol.ADMIN)
+  @ApiProduces('application/pdf')
+  @ApiOperation({
+    summary: '[Todos] Comprobante PDF (media carta) de una reserva CONFIRMADA',
+    description: 'El CLIENTE solo puede descargar el de sus propias reservas. Incluye la tolerancia y el plazo de cancelación.',
+  })
+  @ApiResponse({ status: 200, description: 'Archivo PDF' })
+  @ApiResponse({ status: 400, description: 'La reserva no está confirmada' })
+  @ApiResponse({ status: 403, description: 'La reserva es de otro cliente' })
+  @ApiResponse({ status: 404, description: 'La reserva no existe' })
+  async comprobante(@Param('id', idPipe) id: number, @Req() req: Request) {
+    const { pdf, nombre } = await this.reservasService.comprobante(id, usuarioDe(req));
+    return new StreamableFile(pdf, { type: 'application/pdf', disposition: `attachment; filename="${nombre}"` });
   }
 
   // ================= Recepción y ADMIN =================
