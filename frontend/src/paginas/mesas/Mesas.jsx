@@ -1,11 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Plus, Search } from 'lucide-react'
+import { Pencil, Plus, Power, RotateCcw, Search } from 'lucide-react'
 import api, { mensajeError } from '../../api/cliente.js'
 import Alerta from '../../componentes/Alerta.jsx'
 import Modal from '../../componentes/Modal.jsx'
 import ModalConfirmar from '../../componentes/ModalConfirmar.jsx'
 import Interruptor from '../../componentes/Interruptor.jsx'
+import TarjetaMesa from '../../componentes/TarjetaMesa.jsx'
+import { formatearPersonas } from '../../utils/formato.js'
 import FormularioMesa from './FormularioMesa.jsx'
+
+// id del título de cada grupo, para saltar a él desde los chips
+const idGrupo = (ubicacion) => `ubicacion-${ubicacion.toLowerCase().replace(/[^a-z0-9áéíóúñ]+/g, '-')}`
 
 export default function Mesas() {
   const [mesas, setMesas] = useState([])
@@ -17,10 +22,11 @@ export default function Mesas() {
 
   // Filtros
   const [buscar, setBuscar] = useState('')
-  const [ubicacion, setUbicacion] = useState('')
   const [verInactivas, setVerInactivas] = useState(false)
+  const [chipActivo, setChipActivo] = useState('Todas')
 
   // Modales
+  const [elegida, setElegida] = useState(null) // mesa tocada → menú de acciones
   const [formulario, setFormulario] = useState(null) // { mesa: null | {...} }
   const [aDesactivar, setADesactivar] = useState(null)
   const [procesando, setProcesando] = useState(false)
@@ -32,7 +38,6 @@ export default function Mesas() {
     try {
       const params = { incluirInactivas: verInactivas }
       if (buscar.trim()) params.buscar = buscar.trim()
-      if (ubicacion) params.ubicacion = ubicacion
       const [lista, datosResumen, listaUbicaciones] = await Promise.all([
         api.get('/mesas', { params }),
         api.get('/mesas/resumen'),
@@ -46,7 +51,7 @@ export default function Mesas() {
     } finally {
       setCargando(false)
     }
-  }, [buscar, ubicacion, verInactivas])
+  }, [buscar, verInactivas])
 
   // Recarga al cambiar los filtros (la búsqueda espera 300 ms)
   useEffect(() => {
@@ -78,6 +83,11 @@ export default function Mesas() {
     setADesactivar(null)
   }
 
+  async function restaurar(mesa) {
+    setElegida(null)
+    await ejecutar(() => api.patch(`/mesas/${mesa.id}/restaurar`))
+  }
+
   function guardado(mesa) {
     const editando = Boolean(formulario.mesa)
     setFormulario(null)
@@ -85,44 +95,30 @@ export default function Mesas() {
     cargar()
   }
 
-  function acciones(m) {
-    const clase = 'text-sm font-medium transition-colors disabled:opacity-50'
-    if (!m.activo) {
-      return (
-        <button
-          onClick={() => ejecutar(() => api.patch(`/mesas/${m.id}/restaurar`))}
-          disabled={procesando}
-          className={`${clase} text-acento hover:text-acento-oscuro`}
-        >
-          Restaurar
-        </button>
-      )
-    }
-    return (
-      <div className="flex gap-4">
-        <button onClick={() => setFormulario({ mesa: m })} className={`${clase} text-acento hover:text-acento-oscuro`}>
-          Editar
-        </button>
-        <button onClick={() => setADesactivar(m)} className={`${clase} text-red-600 hover:text-red-700`}>
-          Desactivar
-        </button>
-      </div>
-    )
+  // Lleva al grupo de la ubicación (o arriba con "Todas")
+  function irA(ubicacion) {
+    setChipActivo(ubicacion)
+    const suave = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const comportamiento = suave ? 'smooth' : 'auto'
+    if (ubicacion === 'Todas') window.scrollTo({ top: 0, behavior: comportamiento })
+    else document.getElementById(idGrupo(ubicacion))?.scrollIntoView({ behavior: comportamiento })
   }
 
-  const estado = (m) =>
-    m.activo ? <span className="badge-verde">Activa</span> : <span className="badge-gris">Inactiva</span>
+  // Mesas agrupadas por ubicación (en el orden alfabético de ubicaciones)
+  const grupos = ubicaciones
+    .map((ubicacion) => ({ ubicacion, mesas: mesas.filter((m) => m.ubicacion === ubicacion) }))
+    .filter((g) => g.mesas.length > 0)
 
-  const personas = (n) => `${n} ${n === 1 ? 'persona' : 'personas'}`
+  const nuevaMesa = () => setFormulario({ mesa: null })
 
   return (
-    <div className="max-w-6xl">
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="max-w-6xl pb-20 md:pb-0">
+      <div className="mb-6 flex items-center justify-between gap-3">
         <div>
           <h1 className="titulo-pagina">Mesas</h1>
-          <p className="mt-1 text-sm text-texto-suave">Mesas del restaurante disponibles para las reservas.</p>
+          <p className="mt-1 text-sm text-texto-suave">Toca una mesa para editarla o desactivarla.</p>
         </div>
-        <button onClick={() => setFormulario({ mesa: null })} className="boton-primario">
+        <button onClick={nuevaMesa} className="boton-primario hidden md:inline-flex">
           <Plus size={18} strokeWidth={1.75} />
           Nueva mesa
         </button>
@@ -142,9 +138,9 @@ export default function Mesas() {
         </div>
       )}
 
-      {/* Filtros */}
-      <div className="tarjeta mb-4 grid gap-3 p-4 sm:grid-cols-[1fr_200px_auto] sm:items-center">
-        <div className="relative">
+      {/* Buscador e inactivas */}
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative sm:w-72">
           <Search size={18} strokeWidth={1.75} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             className="campo pl-10"
@@ -155,70 +151,123 @@ export default function Mesas() {
             maxLength={50}
           />
         </div>
-        <select className="campo" aria-label="Filtrar por ubicación" value={ubicacion} onChange={(e) => setUbicacion(e.target.value)}>
-          <option value="">Todas las ubicaciones</option>
-          {ubicaciones.map((u) => (
-            <option key={u} value={u}>{u}</option>
-          ))}
-        </select>
         <Interruptor activo={verInactivas} onCambiar={setVerInactivas}>
           Ver inactivas
         </Interruptor>
       </div>
+
+      {/* Chips de ubicación: quedan fijos arriba al bajar */}
+      {grupos.length > 0 && (
+        <nav
+          aria-label="Ubicaciones"
+          className="sticky top-[53px] z-20 -mx-4 mb-4 border-b border-borde bg-fondo/95 px-4 py-3 backdrop-blur-sm sm:-mx-6 sm:px-6 md:top-0 lg:-mx-10 lg:px-10"
+        >
+          <ul className="flex gap-2 overflow-x-auto">
+            {['Todas', ...grupos.map((g) => g.ubicacion)].map((ubicacion) => {
+              const activo = chipActivo === ubicacion
+              const cantidad = ubicacion === 'Todas' ? mesas.length : grupos.find((g) => g.ubicacion === ubicacion).mesas.length
+              return (
+                <li key={ubicacion} className="shrink-0">
+                  <button
+                    onClick={() => irA(ubicacion)}
+                    aria-current={activo || undefined}
+                    className={`flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors ${
+                      activo ? 'border-texto bg-texto text-white' : 'border-borde bg-white text-texto hover:border-acento hover:text-acento'
+                    }`}
+                  >
+                    {ubicacion}
+                    <span className={`tabular-nums ${activo ? 'text-slate-300' : 'text-texto-suave'}`}>{cantidad}</span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </nav>
+      )}
 
       <Alerta tipo="exito">{mensaje}</Alerta>
       <Alerta>{error}</Alerta>
 
       {cargando && mesas.length === 0 ? (
         <p className="text-sm text-texto-suave">Cargando...</p>
-      ) : mesas.length === 0 ? (
+      ) : grupos.length === 0 ? (
         <div className="tarjeta p-8 text-center text-sm text-texto-suave">
-          No hay mesas que coincidan con la búsqueda.
+          {buscar.trim() ? 'No hay mesas que coincidan con la búsqueda.' : 'Todavía no hay mesas. Agrega la primera con "Nueva mesa".'}
         </div>
       ) : (
-        <>
-          {/* Tabla (PC) */}
-          <div className="tarjeta hidden overflow-x-auto md:block">
-            <table className="tabla">
-              <thead>
-                <tr>
-                  <th>Número</th>
-                  <th>Capacidad</th>
-                  <th>Ubicación</th>
-                  <th>Estado</th>
-                  <th>Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                {mesas.map((m) => (
-                  <tr key={m.id} className={`transition-colors hover:bg-slate-50 ${m.activo ? '' : 'text-texto-suave'}`}>
-                    <td className="font-medium tabular-nums">Mesa {m.numero}</td>
-                    <td className="tabular-nums">{personas(m.capacidad)}</td>
-                    <td>{m.ubicacion}</td>
-                    <td>{estado(m)}</td>
-                    <td>{acciones(m)}</td>
-                  </tr>
+        <div className="space-y-8">
+          {grupos.map((grupo) => (
+            <section key={grupo.ubicacion} aria-labelledby={idGrupo(grupo.ubicacion)}>
+              <h2 id={idGrupo(grupo.ubicacion)} className="mb-3 flex scroll-mt-32 items-baseline gap-2 text-base">
+                {grupo.ubicacion}
+                <span className="text-sm font-normal text-texto-suave">
+                  {grupo.mesas.filter((m) => m.activo).length} activas,{' '}
+                  {formatearPersonas(grupo.mesas.filter((m) => m.activo).reduce((suma, m) => suma + m.capacidad, 0))}
+                </span>
+              </h2>
+              <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7">
+                {grupo.mesas.map((m) => (
+                  <li key={m.id}>
+                    <TarjetaMesa mesa={m} estado={m.activo ? 'normal' : 'inactiva'} onClick={() => setElegida(m)} />
+                  </li>
                 ))}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Tarjetas (celular) */}
-          <div className="space-y-3 md:hidden">
-            {mesas.map((m) => (
-              <div key={m.id} className="tarjeta p-4">
-                <div className="mb-1 flex items-start justify-between gap-2">
-                  <p className="font-medium">Mesa {m.numero}</p>
-                  {estado(m)}
-                </div>
-                <p className="text-sm text-texto-suave">{m.ubicacion}</p>
-                <p className="text-sm text-texto-suave">Capacidad para {personas(m.capacidad)}</p>
-                <div className="mt-3 flex justify-end border-t border-borde pt-3">{acciones(m)}</div>
-              </div>
-            ))}
-          </div>
-        </>
+              </ul>
+            </section>
+          ))}
+        </div>
       )}
+
+      {/* Botón flotante para agregar (solo celular) */}
+      <button
+        onClick={nuevaMesa}
+        aria-label="Nueva mesa"
+        className="fixed bottom-5 right-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-acento text-white shadow-lg transition-colors hover:bg-acento-oscuro md:hidden"
+      >
+        <Plus size={24} strokeWidth={2} />
+      </button>
+
+      {/* Menú de acciones de la mesa tocada */}
+      <Modal abierto={Boolean(elegida)} titulo={elegida ? `Mesa ${elegida.numero}` : ''} onCerrar={() => setElegida(null)} ancho="max-w-sm">
+        {elegida && (
+          <div>
+            <p className="mb-4 text-sm text-texto-suave">
+              {formatearPersonas(elegida.capacidad)}, {elegida.ubicacion}.{' '}
+              {elegida.activo ? 'Disponible para reservas.' : 'Desactivada: no se asigna a reservas.'}
+            </p>
+            <div className="flex flex-col gap-2">
+              {elegida.activo ? (
+                <>
+                  <button
+                    onClick={() => {
+                      setFormulario({ mesa: elegida })
+                      setElegida(null)
+                    }}
+                    className="boton-secundario justify-start"
+                  >
+                    <Pencil size={18} strokeWidth={1.75} />
+                    Editar
+                  </button>
+                  <button
+                    onClick={() => {
+                      setADesactivar(elegida)
+                      setElegida(null)
+                    }}
+                    className="boton-secundario justify-start text-red-600 hover:bg-red-50"
+                  >
+                    <Power size={18} strokeWidth={1.75} />
+                    Desactivar
+                  </button>
+                </>
+              ) : (
+                <button onClick={() => restaurar(elegida)} disabled={procesando} className="boton-primario justify-start">
+                  <RotateCcw size={18} strokeWidth={1.75} />
+                  Restaurar
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+      </Modal>
 
       <Modal
         abierto={Boolean(formulario)}
