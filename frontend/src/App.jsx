@@ -13,6 +13,10 @@ import Proximamente from './paginas/Proximamente.jsx'
 import Usuarios from './paginas/usuarios/Usuarios.jsx'
 import Configuracion from './paginas/Configuracion.jsx'
 import Mesas from './paginas/mesas/Mesas.jsx'
+import CartaGestion from './paginas/carta/CartaGestion.jsx'
+import CartaDisponibilidad from './paginas/carta/CartaDisponibilidad.jsx'
+import CartaCliente from './paginas/carta/CartaCliente.jsx'
+import CartaPublica from './paginas/carta/CartaPublica.jsx'
 
 // Páginas que ya existen; las demás muestran "Próximamente"
 const COMPONENTES = {
@@ -20,6 +24,15 @@ const COMPONENTES = {
   '/usuarios': <Usuarios />,
   '/configuracion': <Configuracion />,
   '/mesas': <Mesas />,
+  '/carta/gestion': <CartaGestion />,
+  '/carta/disponibilidad': <CartaDisponibilidad />,
+}
+
+// /carta es pública: sin sesión se ve la página suelta; con sesión, dentro del layout
+function CartaSegunSesion() {
+  const { usuario, verificando } = useAuth()
+  if (verificando) return null
+  return usuario ? <Layout /> : <CartaPublica />
 }
 
 export default function App() {
@@ -41,6 +54,9 @@ export default function App() {
       <Route path="/registro" element={soloSinSesion(<Registro />)} />
       <Route path="/olvide-contrasena" element={<OlvideContrasena />} />
       <Route path="/restablecer" element={<Restablecer />} />
+      <Route path="/carta" element={<CartaSegunSesion />}>
+        <Route index element={<CartaCliente />} />
+      </Route>
 
       {/* Internas: requieren sesión y se muestran dentro del layout */}
       <Route
@@ -50,7 +66,7 @@ export default function App() {
           </RutaProtegida>
         }
       >
-        {PAGINAS.map((pagina) => (
+        {PAGINAS.filter((pagina) => !pagina.publica).map((pagina) => (
           <Route
             key={pagina.ruta}
             path={pagina.ruta}

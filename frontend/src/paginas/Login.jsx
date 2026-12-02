@@ -154,6 +154,10 @@ export default function Login() {
         ¿No tienes cuenta?{' '}
         <Link to="/registro" className="enlace">Regístrate</Link>
       </p>
+      <p className="mt-3 border-t border-borde pt-4 text-center text-sm text-texto-suave">
+        ¿Quieres ver qué servimos?{' '}
+        <Link to="/carta" className="enlace">Ver carta</Link>
+      </p>
     </TarjetaAuth>
   )
 }

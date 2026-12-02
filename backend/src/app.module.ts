@@ -7,6 +7,8 @@ import { LogAccesosModule } from './log-accesos/log-accesos.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { ConfiguracionModule } from './configuracion/configuracion.module.js';
 import { MesasModule } from './mesas/mesas.module.js';
+import { CategoriasModule } from './categorias/categorias.module.js';
+import { PlatosModule } from './platos/platos.module.js';
 
 @Module({
   imports: [
@@ -35,6 +37,8 @@ import { MesasModule } from './mesas/mesas.module.js';
     AuthModule,
     ConfiguracionModule,
     MesasModule,
+    CategoriasModule,
+    PlatosModule,
   ],
 })
 export class AppModule {}

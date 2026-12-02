@@ -58,7 +58,8 @@ Al iniciar el sistema se crea un ADMIN por defecto mediante seed.
 
 ### Carta
 - Categorías y Platos con eliminación lógica.
-- Cada plato tiene `disponible_hoy` (agotado / disponible). La carta es solo consulta: NO hay pedidos ni pagos.
+- Cada plato tiene `fecha_agotado` (date, nullable). `disponibleHoy` se calcula: AGOTADO solo si `fecha_agotado` = hoy, así al día siguiente vuelve a estar disponible solo (sin tareas programadas). "Hoy" se calcula con `fechaHoy()` (`backend/src/comun/fecha.ts`) en la zona `ZONA_HORARIA` del `.env` (America/La_Paz). La carta es solo consulta: NO hay pedidos ni pagos.
+- No se puede desactivar una categoría con platos activos, ni crear/restaurar un plato en una categoría desactivada.
 - La carta se puede ver sin iniciar sesión.
 
 ### Eliminación lógica
@@ -84,8 +85,8 @@ Al iniciar el sistema se crea un ADMIN por defecto mediante seed.
 - **log_accesos**: id, usuario_id (nullable), correo, ip, evento, navegador, fecha_hora
 - **configuracion** (una sola fila): nombre_restaurante, hora_apertura, hora_cierre, duracion_turno_min, dias_maximos_reserva, anticipacion_minima_min, anticipacion_cancelacion_min, tolerancia_min, minutos_bloqueo
 - **mesas**: id, numero (único), capacidad, ubicacion, activo
-- **categorias**: id, nombre, activo
-- **platos**: id, categoria_id, nombre, descripcion, precio, imagen_url, disponible_hoy, activo
+- **categorias**: id, nombre (único), orden, activo
+- **platos**: id, categoria_id, nombre (único), descripcion, precio (numeric 10,2 en Bs), imagen_url, fecha_agotado, activo
 - **reservas**: id, codigo, cliente_id (nullable), nombre_contacto, celular_contacto, fecha, hora_inicio, hora_fin, personas, observacion, mesa_id (nullable), estado, motivo_rechazo, origen, registrado_por_id (nullable), creado_en, actualizado_en
 
 ## 8. Convenciones
@@ -127,6 +128,8 @@ Al iniciar el sistema se crea un ADMIN por defecto mediante seed.
 - [x] Módulo 2 — Layout y usuarios: corregido el inicio de sesión que tomaba datos de otro proyecto en el mismo `localhost:5173` (ahora claves `reservas_token`/`reservas_usuario` y validación con `GET /api/auth/perfil` al abrir la app). Layout responsive (menú lateral en PC, hamburguesa en móvil, usuario + rol + cerrar sesión con confirmación), menú y rutas por rol desde `frontend/src/config/menu.js` (páginas pendientes muestran "Próximamente"), redirección al login si el token no es válido. Gestión de usuarios (ADMIN): `GET/POST /api/usuarios`, `GET/PATCH /api/usuarios/:id`, `PATCH /api/usuarios/:id/desactivar|restaurar|desbloquear`, con búsqueda, filtro por rol, ver inactivos, validación de fortaleza; el ADMIN no puede desactivarse ni cambiar su propio rol.
 - [x] Módulo 3 — Configuración del restaurante: entidad `configuracion` (fila única, seed con valores iniciales), `GET /api/configuracion` público y `PUT /api/configuracion` solo ADMIN, con validaciones (cierre posterior a la apertura, el turno cabe en el horario, enteros con rangos). El login lee `minutos_bloqueo` de la tabla (se quitó `MINUTOS_BLOQUEO` del `.env`). Frontend: página Configuración en 4 grupos; el nombre del restaurante y el horario se muestran en el menú, el login y el inicio (`ConfiguracionContext`). Además: rediseño según la sección 12 (lucide-react, Inter, paleta sobria, sin emojis) y el ADMIN puede entrar a las rutas de Recepción.
 - [x] Módulo 4 — Mesas: entidad `mesas` (número único incluso entre inactivas, capacidad 1–20, ubicación hasta 50 caracteres, `activo`), seed de 8 mesas de ejemplo. Endpoints solo ADMIN: `GET /api/mesas` (búsqueda por número o ubicación, filtro `ubicacion`, `incluirInactivas`), `GET /api/mesas/resumen`, `GET /api/mesas/ubicaciones`, `GET/PATCH /api/mesas/:id`, `POST /api/mesas`, `PATCH /api/mesas/:id/desactivar|restaurar` (sin DELETE). Frontend: página Mesas con resumen (mesas activas y capacidad total), tabla en PC y tarjetas en móvil, buscador, filtro por ubicación, "Ver inactivas", modal de crear/editar con validación en tiempo real y sugerencias de ubicación, confirmación al desactivar y botón Restaurar.
+- [x] Unificado "Ver inactivos": Usuarios usa `incluirInactivos` (activos e inactivos juntos, como Mesas) y el componente `Interruptor`.
+- [x] Módulo 5 — Carta: entidades `categorias` (nombre único, orden) y `platos` (nombre único, precio numeric 10,2, descripción e imagen opcionales, `fecha_agotado`), seed de 4 categorías y 15 platos si no hay categorías. Endpoints ADMIN: `GET/POST /api/categorias`, `GET/PATCH /api/categorias/:id`, `PATCH /api/categorias/:id/desactivar|restaurar` (no desactiva si tiene platos activos; el listado trae `platosActivos`); `GET/POST /api/platos` (búsqueda, `categoriaId`, `incluirInactivos`), `GET/PATCH /api/platos/:id`, `PATCH /api/platos/:id/desactivar|restaurar`. `PATCH /api/platos/:id/disponibilidad` para RECEPCION y ADMIN. `GET /api/carta` público (categorías activas en orden con sus platos activos y `disponibleHoy`; omite categorías sin platos). Frontend: ADMIN → `/carta/gestion` con pestañas Platos/Categorías (`?pestana=`), tabla/tarjetas, modales con validación en vivo y vista previa de imagen; RECEPCION/ADMIN → `/carta/disponibilidad` con interruptor por plato y contador de agotados; CLIENTE → `/carta` dentro del layout; sin sesión `/carta` muestra la versión pública (enlace "Ver carta" en el login). Nota técnica: las relaciones entre entidades usan `Relation<>` para evitar el error de importación circular en módulos ES.
 
 ## 12. Diseño del frontend
 - Estilo sobrio y profesional, tipo panel administrativo. NADA de emojis en la interfaz.
