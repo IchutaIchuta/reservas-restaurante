@@ -8,6 +8,9 @@
 
 const ZONA = process.env.ZONA_HORARIA || 'America/La_Paz';
 
+// Nombre de la zona, para usarla también en SQL (AT TIME ZONE)
+export const ZONA_HORARIA = ZONA;
+
 const formato = new Intl.DateTimeFormat('en-CA', {
   timeZone: ZONA,
   year: 'numeric',
@@ -29,6 +32,23 @@ export function ahora(): Ahora {
   const partes = Object.fromEntries(formato.formatToParts(new Date()).map((p) => [p.type, p.value]));
   const hora = `${partes.hour}:${partes.minute}`;
   return { fecha: `${partes.year}-${partes.month}-${partes.day}`, hora, minutos: aMinutos(hora) };
+}
+
+// Un instante guardado (timestamptz, por ejemplo fecha_hora del log) en la zona del restaurante:
+// { fecha: "2026-12-01", hora: "19:31:39" }
+const formatoConSegundos = new Intl.DateTimeFormat('en-CA', {
+  timeZone: ZONA,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
+});
+export function enZona(instante: Date) {
+  const p = Object.fromEntries(formatoConSegundos.formatToParts(instante).map((x) => [x.type, x.value]));
+  return { fecha: `${p.year}-${p.month}-${p.day}`, hora: `${p.hour}:${p.minute}:${p.second}` };
 }
 
 // Fecha de hoy "AAAA-MM-DD" en la zona del restaurante

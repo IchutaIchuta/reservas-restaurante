@@ -22,6 +22,7 @@ import NuevaReserva from './paginas/reservas/NuevaReserva.jsx'
 import MisReservas from './paginas/reservas/MisReservas.jsx'
 import BandejaReservas from './paginas/reservas/recepcion/BandejaReservas.jsx'
 import ReservaTelefonica from './paginas/reservas/recepcion/ReservaTelefonica.jsx'
+import LogAccesos from './paginas/log-accesos/LogAccesos.jsx'
 
 // Reportes usa Recharts (librería pesada): se descarga solo al abrir la página
 const Reportes = lazy(() => import('./paginas/reportes/Reportes.jsx'))
@@ -32,6 +33,7 @@ const Cargando = () => <p className="text-sm text-texto-suave">Cargando...</p>
 const COMPONENTES = {
   '/inicio': <Inicio />,
   '/usuarios': <Usuarios />,
+  '/log-accesos': <LogAccesos />,
   '/configuracion': <Configuracion />,
   '/mesas': <Mesas />,
   '/carta/gestion': <CartaGestion />,
