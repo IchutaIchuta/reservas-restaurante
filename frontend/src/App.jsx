@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from './contexto/AuthContext.jsx'
 import { PAGINAS } from './config/menu.js'
@@ -21,7 +22,11 @@ import NuevaReserva from './paginas/reservas/NuevaReserva.jsx'
 import MisReservas from './paginas/reservas/MisReservas.jsx'
 import BandejaReservas from './paginas/reservas/recepcion/BandejaReservas.jsx'
 import ReservaTelefonica from './paginas/reservas/recepcion/ReservaTelefonica.jsx'
-import Reportes from './paginas/reportes/Reportes.jsx'
+
+// Reportes usa Recharts (librería pesada): se descarga solo al abrir la página
+const Reportes = lazy(() => import('./paginas/reportes/Reportes.jsx'))
+
+const Cargando = () => <p className="text-sm text-texto-suave">Cargando...</p>
 
 // Páginas que ya existen; las demás muestran "Próximamente"
 const COMPONENTES = {
@@ -36,7 +41,11 @@ const COMPONENTES = {
   '/reservas-del-dia': <BandejaReservas />,
   '/reservas': <BandejaReservas />,
   '/reservas/telefonica': <ReservaTelefonica />,
-  '/reportes': <Reportes />,
+  '/reportes': (
+    <Suspense fallback={<Cargando />}>
+      <Reportes />
+    </Suspense>
+  ),
 }
 
 // /carta es pública: sin sesión se ve la página suelta; con sesión, dentro del layout

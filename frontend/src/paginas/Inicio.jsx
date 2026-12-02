@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Link } from 'react-router-dom'
 import { Clock } from 'lucide-react'
 import { useAuth } from '../contexto/AuthContext.jsx'
@@ -5,7 +6,9 @@ import { useConfiguracion } from '../contexto/ConfiguracionContext.jsx'
 import { NOMBRES_ROL, paginasDelMenu } from '../config/menu.js'
 import ProximaReserva from './reservas/ProximaReserva.jsx'
 import ResumenHoy from './reservas/recepcion/ResumenHoy.jsx'
-import MiniGraficoSemana from './reportes/MiniGraficoSemana.jsx'
+
+// El mini gráfico usa Recharts: se carga aparte y solo para el ADMIN
+const MiniGraficoSemana = lazy(() => import('./reportes/MiniGraficoSemana.jsx'))
 
 // Página de inicio dentro del layout: saludo y accesos rápidos según el rol
 export default function Inicio() {
@@ -32,7 +35,11 @@ export default function Inicio() {
 
       {usuario.rol === 'CLIENTE' && <ProximaReserva />}
       {(usuario.rol === 'RECEPCION' || usuario.rol === 'ADMIN') && <ResumenHoy />}
-      {usuario.rol === 'ADMIN' && <MiniGraficoSemana />}
+      {usuario.rol === 'ADMIN' && (
+        <Suspense fallback={null}>
+          <MiniGraficoSemana />
+        </Suspense>
+      )}
 
       <h2 className="mb-3 text-base font-semibold">Accesos rápidos</h2>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
