@@ -1,20 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Check, CircleCheck, Minus, Plus } from 'lucide-react'
+import { Check, CircleCheck } from 'lucide-react'
 import api, { mensajeError } from '../../api/cliente.js'
 import { useAuth } from '../../contexto/AuthContext.jsx'
 import Alerta from '../../componentes/Alerta.jsx'
 import CalendarioFechas from '../../componentes/CalendarioFechas.jsx'
+import GrillaHorarios from '../../componentes/GrillaHorarios.jsx'
+import SelectorPersonas from '../../componentes/SelectorPersonas.jsx'
 import { formatearDuracion, formatearFechaLarga, formatearPersonas } from '../../utils/formato.js'
 
 const PASOS = ['Fecha y personas', 'Horario', 'Confirmar']
-
-// Grupos de la grilla de horarios
-const FRANJAS = [
-  { nombre: 'Mediodía', desde: '00:00', hasta: '15:00' },
-  { nombre: 'Tarde', desde: '15:00', hasta: '19:00' },
-  { nombre: 'Noche', desde: '19:00', hasta: '24:00' },
-]
 
 // Indicador de pasos (es una secuencia real, por eso lleva números)
 function IndicadorPasos({ paso }) {
@@ -57,7 +52,6 @@ export default function NuevaReserva() {
   // Paso 2
   const [disponibilidad, setDisponibilidad] = useState(null)
   const [cargandoHorarios, setCargandoHorarios] = useState(false)
-  const [motivoVisible, setMotivoVisible] = useState(null) // horario no disponible que se tocó
 
   // Paso 4
   const [enviando, setEnviando] = useState(false)
@@ -77,7 +71,6 @@ export default function NuevaReserva() {
   async function irAHorarios() {
     setError('')
     setHora(null)
-    setMotivoVisible(null)
     setDisponibilidad(null)
     setCargandoHorarios(true)
     setPaso(2)
@@ -159,27 +152,7 @@ export default function NuevaReserva() {
             </div>
             <div>
               <h2 className="mb-3 text-base">¿Cuántas personas?</h2>
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => setPersonas((p) => p - 1)}
-                  disabled={personas <= 1}
-                  className="boton-secundario h-10 w-10 p-0"
-                  aria-label="Una persona menos"
-                >
-                  <Minus size={18} />
-                </button>
-                <span className="w-12 text-center text-2xl font-semibold tabular-nums" aria-live="polite">{personas}</span>
-                <button
-                  type="button"
-                  onClick={() => setPersonas((p) => p + 1)}
-                  disabled={personas >= parametros.personasMaximas}
-                  className="boton-secundario h-10 w-10 p-0"
-                  aria-label="Una persona más"
-                >
-                  <Plus size={18} />
-                </button>
-              </div>
+              <SelectorPersonas valor={personas} onCambiar={setPersonas} maximo={parametros.personasMaximas} />
               <p className="ayuda-campo mt-2">
                 Hasta {parametros.personasMaximas} personas por reserva. Para grupos más grandes, comunícate con el restaurante.
               </p>
@@ -220,56 +193,12 @@ export default function NuevaReserva() {
               <p className="mb-4 text-sm text-texto-suave">
                 Elige la hora de llegada. La mesa queda reservada por {formatearDuracion(disponibilidad.duracionTurnoMin)}.
               </p>
-              <div className="space-y-5">
-                {FRANJAS.map((franja) => {
-                  const horas = disponibilidad.horarios.filter((h) => h.hora >= franja.desde && h.hora < franja.hasta)
-                  if (horas.length === 0) return null
-                  return (
-                    <div key={franja.nombre}>
-                      <h3 className="mb-2 text-sm font-medium text-texto-suave">{franja.nombre}</h3>
-                      <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
-                        {horas.map((h) => {
-                          const elegida = hora?.hora === h.hora
-                          return (
-                            <button
-                              key={h.hora}
-                              type="button"
-                              // Los no disponibles se pueden tocar para ver el motivo, pero no se eligen
-                              aria-disabled={!h.disponible || Boolean(disponibilidad.aviso)}
-                              title={h.mensaje ?? `De ${h.hora} a ${h.horaFin}`}
-                              onClick={() => {
-                                if (!h.disponible) return setMotivoVisible(h)
-                                if (disponibilidad.aviso) return
-                                setMotivoVisible(null)
-                                setHora(h)
-                              }}
-                              className={`h-10 rounded-lg border text-sm tabular-nums transition-colors ${
-                                elegida
-                                  ? 'border-acento bg-acento font-semibold text-white'
-                                  : h.disponible && disponibilidad.aviso
-                                    ? 'cursor-not-allowed border-borde bg-white text-slate-400'
-                                    : h.disponible
-                                    ? 'border-borde bg-white hover:border-acento hover:text-acento'
-                                    : 'cursor-help border-transparent bg-slate-50 text-slate-400 line-through'
-                              }`}
-                            >
-                              {h.hora}
-                            </button>
-                          )
-                        })}
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-
-              <p className="mt-4 min-h-5 text-sm text-texto-suave" aria-live="polite">
-                {motivoVisible
-                  ? `${motivoVisible.hora} no está disponible: ${motivoVisible.mensaje}`
-                  : hora
-                    ? `Elegiste de ${hora.hora} a ${hora.horaFin}.`
-                    : ''}
-              </p>
+              <GrillaHorarios
+                horarios={disponibilidad.horarios}
+                hora={hora}
+                onElegir={setHora}
+                bloqueada={Boolean(disponibilidad.aviso)}
+              />
             </>
           )}
 

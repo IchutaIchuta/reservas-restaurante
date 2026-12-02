@@ -12,6 +12,9 @@ import { Mesa } from './mesa.entity.js';
 import { CrearMesaDto } from './dto/crear-mesa.dto.js';
 import { ActualizarMesaDto } from './dto/actualizar-mesa.dto.js';
 import { ListarMesasDto } from './dto/listar-mesas.dto.js';
+import { Reserva } from '../reservas/reserva.entity.js';
+import { EstadoReserva } from '../reservas/reserva.enums.js';
+import { ahora } from '../comun/zona-horaria.js';
 
 // Mesas de ejemplo que crea el seed
 const MESAS_INICIALES = [
@@ -29,7 +32,10 @@ const MESAS_INICIALES = [
 export class MesasService implements OnApplicationBootstrap {
   private readonly logger = new Logger(MesasService.name);
 
-  constructor(@InjectRepository(Mesa) private readonly repo: Repository<Mesa>) {}
+  constructor(
+    @InjectRepository(Mesa) private readonly repo: Repository<Mesa>,
+    @InjectRepository(Reserva) private readonly reservasRepo: Repository<Reserva>,
+  ) {}
 
   // Lista con búsqueda (número exacto o ubicación), filtro por ubicación y opción de incluir inactivas
   listar(filtros: ListarMesasDto) {
@@ -95,11 +101,19 @@ export class MesasService implements OnApplicationBootstrap {
     return this.obtener(id);
   }
 
-  // Eliminación lógica: activo = false
-  // Módulo 6: no se podrá desactivar si tiene reservas CONFIRMADAS futuras
+  // Eliminación lógica: activo = false.
+  // No se puede desactivar si tiene reservas CONFIRMADAS que todavía no terminaron.
   async desactivar(id: number) {
     const mesa = await this.obtener(id);
     if (!mesa.activo) throw new BadRequestException(`La mesa ${mesa.numero} ya está desactivada`);
+    const futuras = await this.reservasConfirmadasFuturas(id);
+    if (futuras > 0) {
+      throw new BadRequestException(
+        `No se puede desactivar la mesa ${mesa.numero}: tiene ${futuras} ` +
+          `${futuras === 1 ? 'reserva confirmada próxima' : 'reservas confirmadas próximas'}. ` +
+          `${futuras === 1 ? 'Cámbiala' : 'Cámbialas'} de mesa desde Reservas antes de desactivarla.`,
+      );
+    }
     await this.repo.update(id, { activo: false });
     return { mensaje: `Mesa ${mesa.numero} desactivada` };
   }
@@ -109,6 +123,20 @@ export class MesasService implements OnApplicationBootstrap {
     if (mesa.activo) throw new BadRequestException(`La mesa ${mesa.numero} ya está activa`);
     await this.repo.update(id, { activo: true });
     return { mensaje: `Mesa ${mesa.numero} restaurada` };
+  }
+
+  // CONFIRMADAS de esta mesa en días futuros, o de hoy que aún no terminaron (hora La Paz)
+  private reservasConfirmadasFuturas(mesaId: number) {
+    const actual = ahora();
+    return this.reservasRepo
+      .createQueryBuilder('r')
+      .where('r.mesaId = :mesaId', { mesaId })
+      .andWhere('r.estado = :estado', { estado: EstadoReserva.CONFIRMADA })
+      .andWhere('(r.fecha > :hoy OR (r.fecha = :hoy AND r.horaFin > :hora))', {
+        hoy: actual.fecha,
+        hora: actual.hora,
+      })
+      .getCount();
   }
 
   // El número es único también entre las mesas inactivas

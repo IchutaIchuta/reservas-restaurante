@@ -24,7 +24,8 @@ export interface DatosNuevaReserva {
   fecha: string;
   horaInicio: string;
   personas: number;
-  clienteId?: number | null; // si viene, se aplica "una reserva por día"
+  clienteId?: number | null; // si viene, se aplica "una reserva por día" por cliente
+  celular?: string | null; // reservas telefónicas: "una reserva por día" por celular
   excluirReservaId?: number; // para validar una reserva que ya existe (6B)
 }
 
@@ -73,6 +74,9 @@ export class ReglasReservaService {
     await this.verificarPersonas(datos.personas);
     if (datos.clienteId) {
       await this.verificarUnaPorDia(datos.clienteId, datos.fecha, datos.excluirReservaId);
+    }
+    if (datos.celular) {
+      await this.verificarUnaPorDiaCelular(datos.celular, datos.fecha, datos.excluirReservaId);
     }
 
     const libres = await this.mesasLibres(datos.fecha, inicio, fin, datos.personas, datos.excluirReservaId);
@@ -166,6 +170,24 @@ export class ReglasReservaService {
     }
   }
 
+  // Reservas telefónicas: la misma regla, pero identificando a la persona por su celular
+  async verificarUnaPorDiaCelular(celular: string, fecha: string, excluirReservaId?: number) {
+    const existente = await this.reservasRepo.findOne({
+      where: {
+        celularContacto: celular,
+        fecha,
+        estado: In(ESTADOS_VIGENTES),
+        ...(excluirReservaId ? { id: Not(excluirReservaId) } : {}),
+      },
+    });
+    if (existente) {
+      throw new BadRequestException(
+        `El celular ${celular} ya tiene una reserva para el ${fechaLegible(fecha)} (${existente.codigo}, ` +
+          `a nombre de ${existente.nombreContacto}, a las ${existente.horaInicio.slice(0, 5)}). Solo se permite una por día.`,
+      );
+    }
+  }
+
   reservaVigenteDelDia(clienteId: number, fecha: string, excluirReservaId?: number) {
     return this.reservasRepo.findOne({
       where: {
@@ -185,6 +207,38 @@ export class ReglasReservaService {
       this.confirmadasDelDia(fecha, excluirReservaId),
     ]);
     return mesas.filter((mesa) => this.mesaLibre(mesa.id, inicio, fin, confirmadas));
+  }
+
+  // Todas las mesas activas con su estado para un horario (Recepción elige mesa):
+  //  - libre:        capacidad suficiente y sin reservas CONFIRMADAS que se crucen
+  //  - ocupada:      tiene una CONFIRMADA que se cruza (detalle "19:00–21:00, RES-000012")
+  //  - insuficiente: capacidad menor a las personas
+  async estadoMesas(fecha: string, horaInicio: string, personas: number, excluirReservaId?: number) {
+    const config = await this.obtenerConfiguracion();
+    const inicio = aMinutos(horaInicio);
+    const fin = inicio + config.duracionTurnoMin;
+    const [mesas, confirmadas] = await Promise.all([
+      this.mesasRepo.find({ where: { activo: true }, order: { ubicacion: 'ASC', numero: 'ASC' } }),
+      this.confirmadasDelDia(fecha, excluirReservaId),
+    ]);
+
+    return mesas.map((mesa) => {
+      const base = { id: mesa.id, numero: mesa.numero, capacidad: mesa.capacidad, ubicacion: mesa.ubicacion };
+      if (mesa.capacidad < personas) {
+        return { ...base, estado: 'insuficiente' as const, detalle: `Capacidad ${mesa.capacidad}` };
+      }
+      const choque = confirmadas.find(
+        (r) => r.mesaId === mesa.id && aMinutos(r.horaInicio) < fin && aMinutos(r.horaFin) > inicio,
+      );
+      if (choque) {
+        return {
+          ...base,
+          estado: 'ocupada' as const,
+          detalle: `${choque.horaInicio.slice(0, 5)}–${choque.horaFin.slice(0, 5)}, ${choque.codigo}`,
+        };
+      }
+      return { ...base, estado: 'libre' as const, detalle: null };
+    });
   }
 
   // Horarios del día cada 30 min (desde la apertura) con disponible true/false y el motivo

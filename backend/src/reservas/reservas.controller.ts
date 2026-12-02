@@ -23,6 +23,16 @@ import { ReglasReservaService } from './reglas-reserva.service.js';
 import { CrearReservaDto } from './dto/crear-reserva.dto.js';
 import { ConsultarDisponibilidadDto } from './dto/consultar-disponibilidad.dto.js';
 import { ListarMiasDto } from './dto/listar-mias.dto.js';
+import { RecepcionService } from './recepcion.service.js';
+import {
+  AsignarMesaDto,
+  AsistenciaDto,
+  ConsultarMesasDto,
+  ListarReservasDto,
+  RechazarReservaDto,
+  ReservaTelefonicaDto,
+  ResumenReservasDto,
+} from './dto/recepcion.dto.js';
 
 const idPipe = new ParseIntPipe({
   exceptionFactory: () => new BadRequestException('El id debe ser un número'),
@@ -40,6 +50,7 @@ export class ReservasController {
   constructor(
     private readonly reservasService: ReservasService,
     private readonly reglas: ReglasReservaService,
+    private readonly recepcionService: RecepcionService,
   ) {}
 
   @Get('parametros')
@@ -95,5 +106,96 @@ export class ReservasController {
   @ApiResponse({ status: 404, description: 'La reserva no existe' })
   cancelar(@Param('id', idPipe) id: number, @Req() req: Request) {
     return this.reservasService.cancelar(id, usuarioDe(req).id);
+  }
+
+  // ================= Recepción y ADMIN =================
+
+  @Get()
+  @Roles(Rol.RECEPCION, Rol.ADMIN)
+  @ApiOperation({
+    summary: '[RECEPCION, ADMIN] Reservas de un día (por defecto hoy), ordenadas por hora',
+    description: 'Filtros: estado, origen y búsqueda por código, nombre o celular. Incluye la mesa y quién la registró.',
+  })
+  listar(@Query() filtros: ListarReservasDto) {
+    return this.recepcionService.listar(filtros);
+  }
+
+  @Get('resumen')
+  @Roles(Rol.RECEPCION, Rol.ADMIN)
+  @ApiOperation({ summary: '[RECEPCION, ADMIN] Cantidad de reservas por estado en un día (por defecto hoy)' })
+  resumen(@Query() consulta: ResumenReservasDto) {
+    return this.recepcionService.resumen(consulta.fecha);
+  }
+
+  @Get('mesas')
+  @Roles(Rol.RECEPCION, Rol.ADMIN)
+  @ApiOperation({
+    summary: '[RECEPCION, ADMIN] Estado de las mesas para un horario (formulario de reserva telefónica)',
+    description: 'Cada mesa activa viene como libre, ocupada (con detalle) o insuficiente.',
+  })
+  mesasParaHorario(@Query() consulta: ConsultarMesasDto) {
+    return this.recepcionService.mesasParaHorario(consulta.fecha, consulta.horaInicio, consulta.personas);
+  }
+
+  @Get(':id/mesas')
+  @Roles(Rol.RECEPCION, Rol.ADMIN)
+  @ApiOperation({
+    summary: '[RECEPCION, ADMIN] Estado de las mesas activas para el horario de una reserva',
+    description:
+      'libre = capacidad suficiente y sin CONFIRMADAS que se crucen; ocupada = con el detalle de la reserva ' +
+      '("19:00–21:00, RES-000012"); insuficiente = capacidad menor a las personas. "actual" marca la mesa que ya tiene.',
+  })
+  @ApiResponse({ status: 404, description: 'La reserva no existe' })
+  mesasParaReserva(@Param('id', idPipe) id: number) {
+    return this.recepcionService.mesasParaReserva(id);
+  }
+
+  @Patch(':id/confirmar')
+  @Roles(Rol.RECEPCION, Rol.ADMIN)
+  @ApiOperation({
+    summary: '[RECEPCION, ADMIN] Confirma una reserva PENDIENTE asignándole una mesa libre',
+    description: 'La mesa se vuelve a validar dentro de una transacción con bloqueo (dos confirmaciones a la vez).',
+  })
+  @ApiResponse({ status: 400, description: 'No está pendiente, ya pasó, o la mesa no sirve' })
+  @ApiResponse({ status: 409, description: 'La mesa está ocupada en ese horario' })
+  confirmar(@Param('id', idPipe) id: number, @Body() dto: AsignarMesaDto) {
+    return this.recepcionService.confirmar(id, dto.mesaId);
+  }
+
+  @Patch(':id/cambiar-mesa')
+  @Roles(Rol.RECEPCION, Rol.ADMIN)
+  @ApiOperation({ summary: '[RECEPCION, ADMIN] Cambia la mesa de una CONFIRMADA que todavía no empezó' })
+  @ApiResponse({ status: 409, description: 'La mesa está ocupada en ese horario' })
+  cambiarMesa(@Param('id', idPipe) id: number, @Body() dto: AsignarMesaDto) {
+    return this.recepcionService.cambiarMesa(id, dto.mesaId);
+  }
+
+  @Patch(':id/rechazar')
+  @Roles(Rol.RECEPCION, Rol.ADMIN)
+  @ApiOperation({ summary: '[RECEPCION, ADMIN] Rechaza una reserva PENDIENTE (motivo de 5 a 200 caracteres)' })
+  rechazar(@Param('id', idPipe) id: number, @Body() dto: RechazarReservaDto) {
+    return this.recepcionService.rechazar(id, dto.motivo);
+  }
+
+  @Patch(':id/asistencia')
+  @Roles(Rol.RECEPCION, Rol.ADMIN)
+  @ApiOperation({
+    summary: '[RECEPCION, ADMIN] Marca Asistió o No asistió en una CONFIRMADA del mismo día',
+    description: 'Asistió: desde 30 min antes de la hora. No asistió: desde la hora + tolerancia_min.',
+  })
+  asistencia(@Param('id', idPipe) id: number, @Body() dto: AsistenciaDto) {
+    return this.recepcionService.asistencia(id, dto.asistio);
+  }
+
+  @Post('telefonica')
+  @Roles(Rol.RECEPCION, Rol.ADMIN)
+  @ApiOperation({
+    summary: '[RECEPCION, ADMIN] Registra una reserva telefónica',
+    description:
+      'Mismas reglas que el cliente; "una por día" se aplica por celular. Con mesaId se crea CONFIRMADA, sin mesa PENDIENTE.',
+  })
+  @ApiResponse({ status: 409, description: 'La mesa elegida está ocupada en ese horario' })
+  telefonica(@Body() dto: ReservaTelefonicaDto, @Req() req: Request) {
+    return this.recepcionService.telefonica(dto, usuarioDe(req).id);
   }
 }

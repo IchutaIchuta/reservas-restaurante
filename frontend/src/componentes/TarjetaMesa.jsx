@@ -33,10 +33,11 @@ const ESTILOS = {
 const TEXTO_ESTADO = { ocupada: 'Ocupada', inactiva: 'Inactiva', seleccionada: 'Seleccionada' }
 
 // Tarjeta cuadrada de una mesa. Reutilizable: Mesas (ADMIN) y elegir mesa al confirmar (Recepción).
-// "detalle" es un texto opcional bajo el número (por ejemplo "Libre hasta 19:00").
-export default function TarjetaMesa({ mesa, estado = 'normal', onClick, detalle }) {
+// "detalle" es un texto opcional bajo el número (por ejemplo "19:00–21:00, RES-000012").
+// "deshabilitada" impide tocarla (la ocupada siempre lo está).
+export default function TarjetaMesa({ mesa, estado = 'normal', onClick, detalle, deshabilitada: bloqueada = false }) {
   const estilo = ESTILOS[estado]
-  const deshabilitada = estado === 'ocupada'
+  const deshabilitada = bloqueada || estado === 'ocupada'
   const textoEstado = TEXTO_ESTADO[estado]
 
   return (
@@ -57,11 +58,14 @@ export default function TarjetaMesa({ mesa, estado = 'normal', onClick, detalle 
       <span className="leading-tight">
         <span className="block text-sm font-semibold tabular-nums sm:text-base">Mesa {mesa.numero}</span>
         {(detalle || (textoEstado && estado !== 'seleccionada')) && (
-          <span className="block text-[11px] sm:text-xs">{detalle ?? textoEstado}</span>
+          <span className="line-clamp-2 block text-[11px] sm:text-xs">{detalle ?? textoEstado}</span>
         )}
       </span>
 
-      <MesaIcono className={`w-3/5 ${estilo.icono}`} />
+      {/* El dibujo ocupa el espacio que queda: se achica si el detalle usa dos líneas */}
+      <span className="flex min-h-0 w-full flex-1 items-center justify-center py-1">
+        <MesaIcono className={`h-full max-h-full w-3/5 ${estilo.icono}`} />
+      </span>
 
       <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums sm:text-xs ${estilo.etiqueta}`}>
         {formatearPersonas(mesa.capacidad)}

@@ -19,6 +19,8 @@ import CartaCliente from './paginas/carta/CartaCliente.jsx'
 import CartaPublica from './paginas/carta/CartaPublica.jsx'
 import NuevaReserva from './paginas/reservas/NuevaReserva.jsx'
 import MisReservas from './paginas/reservas/MisReservas.jsx'
+import BandejaReservas from './paginas/reservas/recepcion/BandejaReservas.jsx'
+import ReservaTelefonica from './paginas/reservas/recepcion/ReservaTelefonica.jsx'
 
 // Páginas que ya existen; las demás muestran "Próximamente"
 const COMPONENTES = {
@@ -30,6 +32,9 @@ const COMPONENTES = {
   '/carta/disponibilidad': <CartaDisponibilidad />,
   '/reservas/nueva': <NuevaReserva />,
   '/mis-reservas': <MisReservas />,
+  '/reservas-del-dia': <BandejaReservas />,
+  '/reservas': <BandejaReservas />,
+  '/reservas/telefonica': <ReservaTelefonica />,
 }
 
 // /carta es pública: sin sesión se ve la página suelta; con sesión, dentro del layout
