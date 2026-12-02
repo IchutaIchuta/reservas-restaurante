@@ -64,6 +64,7 @@ Al iniciar el sistema se crea un ADMIN por defecto mediante seed.
 ### Eliminación lógica
 - Todas las entidades de catálogo (usuarios, mesas, categorías, platos) tienen `activo: boolean`.
 - "Eliminar" = poner `activo = false`. Nunca DELETE físico. Los listados muestran solo activos, con opción de ver inactivos y restaurar (ADMIN).
+- Regla única para "Ver inactivos" en todos los CRUD: el backend recibe `incluirInactivos=true` (o `incluirInactivas` si la entidad es femenina) y devuelve activos E inactivos juntos; el frontend usa el componente `Interruptor` y muestra cada fila con su badge (Activo verde / Inactivo gris), con texto atenuado y solo el botón Restaurar en las inactivas.
 
 ## 6. Seguridad (requisitos 9–13)
 - Registro: indicador de contraseña DÉBIL / INTERMEDIA / FUERTE en el frontend, y la misma validación en el backend.

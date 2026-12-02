@@ -39,7 +39,7 @@ export class UsuariosController {
   constructor(private readonly usuariosService: UsuariosService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Lista usuarios con búsqueda, filtro por rol y opción de ver inactivos' })
+  @ApiOperation({ summary: 'Lista usuarios con búsqueda, filtro por rol y opción de incluir inactivos' })
   listar(@Query() filtros: ListarUsuariosDto) {
     return this.usuariosService.listar(filtros);
   }

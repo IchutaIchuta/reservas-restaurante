@@ -79,13 +79,13 @@ export class UsuariosService implements OnApplicationBootstrap {
 
   // ================= Gestión de usuarios (solo ADMIN) =================
 
-  // Lista con búsqueda por nombre/correo, filtro por rol y opción de ver inactivos
+  // Lista con búsqueda por nombre/correo, filtro por rol y opción de incluir inactivos
   listar(filtros: ListarUsuariosDto) {
-    const consulta = this.repo
-      .createQueryBuilder('u')
-      .where('u.activo = :activo', { activo: !filtros.inactivos })
-      .orderBy('u.nombreCompleto', 'ASC');
+    const consulta = this.repo.createQueryBuilder('u').orderBy('u.nombreCompleto', 'ASC');
 
+    if (!filtros.incluirInactivos) {
+      consulta.where('u.activo = true');
+    }
     if (filtros.buscar) {
       consulta.andWhere('(u.nombreCompleto ILIKE :texto OR u.correo ILIKE :texto)', {
         texto: `%${filtros.buscar}%`,

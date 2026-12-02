@@ -4,6 +4,7 @@ import api, { mensajeError } from '../../api/cliente.js'
 import Alerta from '../../componentes/Alerta.jsx'
 import Modal from '../../componentes/Modal.jsx'
 import ModalConfirmar from '../../componentes/ModalConfirmar.jsx'
+import Interruptor from '../../componentes/Interruptor.jsx'
 import FormularioMesa from './FormularioMesa.jsx'
 
 export default function Mesas() {
@@ -160,16 +161,9 @@ export default function Mesas() {
             <option key={u} value={u}>{u}</option>
           ))}
         </select>
-        <label className="flex cursor-pointer select-none items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            className="peer sr-only"
-            checked={verInactivas}
-            onChange={(e) => setVerInactivas(e.target.checked)}
-          />
-          <span className="relative h-5 w-9 rounded-full bg-slate-300 transition-colors peer-checked:bg-acento peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-acento after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-4" />
+        <Interruptor activo={verInactivas} onCambiar={setVerInactivas}>
           Ver inactivas
-        </label>
+        </Interruptor>
       </div>
 
       <Alerta tipo="exito">{mensaje}</Alerta>

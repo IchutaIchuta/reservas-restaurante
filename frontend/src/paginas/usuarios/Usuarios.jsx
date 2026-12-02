@@ -5,6 +5,7 @@ import { useAuth } from '../../contexto/AuthContext.jsx'
 import Alerta from '../../componentes/Alerta.jsx'
 import Modal from '../../componentes/Modal.jsx'
 import ModalConfirmar from '../../componentes/ModalConfirmar.jsx'
+import Interruptor from '../../componentes/Interruptor.jsx'
 import FormularioUsuario from './FormularioUsuario.jsx'
 
 function estaBloqueado(usuario) {
@@ -33,7 +34,7 @@ export default function Usuarios() {
     setCargando(true)
     setError('')
     try {
-      const params = { inactivos: verInactivos }
+      const params = { incluirInactivos: verInactivos }
       if (buscar.trim()) params.buscar = buscar.trim()
       if (rol) params.rol = rol
       const { data } = await api.get('/usuarios', { params })
@@ -159,26 +160,19 @@ export default function Usuarios() {
           <option value="RECEPCION">Recepción</option>
           <option value="CLIENTE">Cliente</option>
         </select>
-        <label className="flex cursor-pointer select-none items-center gap-2 text-sm text-texto">
-          <input
-            type="checkbox"
-            className="peer sr-only"
-            checked={verInactivos}
-            onChange={(e) => setVerInactivos(e.target.checked)}
-          />
-          <span className="relative h-5 w-9 rounded-full bg-slate-300 transition-colors peer-checked:bg-acento peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-acento after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-4" />
+        <Interruptor activo={verInactivos} onCambiar={setVerInactivos}>
           Ver inactivos
-        </label>
+        </Interruptor>
       </div>
 
       <Alerta tipo="exito">{mensaje}</Alerta>
       <Alerta>{error}</Alerta>
 
-      {cargando ? (
+      {cargando && usuarios.length === 0 ? (
         <p className="text-sm text-texto-suave">Cargando...</p>
       ) : usuarios.length === 0 ? (
         <div className="tarjeta p-8 text-center text-sm text-texto-suave">
-          No hay usuarios{verInactivos ? ' inactivos' : ''} que coincidan con la búsqueda.
+          No hay usuarios que coincidan con la búsqueda.
         </div>
       ) : (
         <>
@@ -197,7 +191,7 @@ export default function Usuarios() {
               </thead>
               <tbody>
                 {usuarios.map((u) => (
-                  <tr key={u.id} className="transition-colors hover:bg-slate-50">
+                  <tr key={u.id} className={`transition-colors hover:bg-slate-50 ${u.activo ? '' : 'text-texto-suave'}`}>
                     <td className="font-medium">{u.nombreCompleto}{marcaYo(u)}</td>
                     <td className="text-texto-suave">{u.correo}</td>
                     <td className="text-texto-suave">{u.celular ?? '—'}</td>

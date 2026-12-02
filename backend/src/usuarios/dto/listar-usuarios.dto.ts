@@ -3,7 +3,7 @@ import { Transform } from 'class-transformer';
 import { IsBoolean, IsEnum, IsOptional, IsString, MaxLength } from 'class-validator';
 import { Rol } from '../rol.enum.js';
 
-// Filtros que llegan por la URL: /api/usuarios?buscar=ana&rol=CLIENTE&inactivos=true
+// Filtros que llegan por la URL: /api/usuarios?buscar=ana&rol=CLIENTE&incluirInactivos=true
 export class ListarUsuariosDto {
   @ApiPropertyOptional({ description: 'Texto a buscar en el nombre o el correo' })
   @IsOptional()
@@ -17,9 +17,9 @@ export class ListarUsuariosDto {
   @IsEnum(Rol, { message: 'El rol debe ser ADMIN, RECEPCION o CLIENTE' })
   rol?: Rol;
 
-  @ApiPropertyOptional({ description: 'true = mostrar solo los usuarios desactivados' })
+  @ApiPropertyOptional({ description: 'true = mostrar también los usuarios desactivados' })
   @IsOptional()
   @Transform(({ value }) => value === true || value === 'true')
-  @IsBoolean({ message: 'inactivos debe ser true o false' })
-  inactivos?: boolean;
+  @IsBoolean({ message: 'incluirInactivos debe ser true o false' })
+  incluirInactivos?: boolean;
 }
