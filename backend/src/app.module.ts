@@ -21,19 +21,29 @@ import { ReportesModule } from './reportes/reportes.module.js';
     // Conexión a PostgreSQL con los datos del .env
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        type: 'postgres',
-        host: config.get<string>('DB_HOST', 'localhost'),
-        port: Number(config.get('DB_PUERTO', 5432)),
-        username: config.get<string>('DB_USUARIO', 'postgres'),
-        password: config.get<string>('DB_PASSWORD'),
-        database: config.get<string>('DB_NOMBRE', 'reservas_db'),
-        autoLoadEntities: true,
-        // Desarrollo: crea/actualiza las tablas automáticamente.
-        // Producción (Docker / Kubernetes): las tablas salen de las migraciones (main.ts las ejecuta al arrancar)
-        synchronize: config.get<string>('NODE_ENV') !== 'production',
-        migrations: [join(import.meta.dirname, 'migraciones', '*.js')],
-      }),
+      useFactory: (config: ConfigService) => {
+        // En la nube (Neon) llega una sola URL y la conexión va cifrada con SSL.
+        // En local, Docker y Kubernetes se usan los datos por separado.
+        const url = config.get<string>('DATABASE_URL');
+        const conexion = url
+          ? { url, ssl: true }
+          : {
+              host: config.get<string>('DB_HOST', 'localhost'),
+              port: Number(config.get('DB_PUERTO', 5432)),
+              username: config.get<string>('DB_USUARIO', 'postgres'),
+              password: config.get<string>('DB_PASSWORD'),
+              database: config.get<string>('DB_NOMBRE', 'reservas_db'),
+            };
+        return {
+          type: 'postgres' as const,
+          ...conexion,
+          autoLoadEntities: true,
+          // Desarrollo: crea/actualiza las tablas automáticamente.
+          // Producción (Docker, Kubernetes, Render): las tablas salen de las migraciones (main.ts las ejecuta al arrancar)
+          synchronize: config.get<string>('NODE_ENV') !== 'production',
+          migrations: [join(import.meta.dirname, 'migraciones', '*.js')],
+        };
+      },
     }),
 
     EstadoModule,

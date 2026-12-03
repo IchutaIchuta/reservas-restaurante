@@ -8,6 +8,8 @@ import { AppModule } from './app.module.js';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const config = app.get(ConfigService);
+  const produccion = config.get<string>('NODE_ENV') === 'production';
+  if (produccion) revisarConfiguracionDeProduccion(config);
 
   // Todas las rutas empiezan con /api
   app.setGlobalPrefix('api');
@@ -20,7 +22,7 @@ async function bootstrap() {
     }),
   );
 
-  // Permite que el frontend (Vite) llame a la API
+  // Solo el frontend puede llamar a la API desde el navegador (en producción, el dominio de Vercel)
   app.enableCors({
     origin: config.get<string>('FRONTEND_URL', 'http://localhost:5173'),
   });
@@ -38,13 +40,28 @@ async function bootstrap() {
   SwaggerModule.setup('api/docs', app, documento);
 
   // Migraciones y datos iniciales (con candado, por si hay varias réplicas); también registra las rutas
-  await prepararBaseDeDatos(app, config.get<string>('NODE_ENV') === 'production');
+  await prepararBaseDeDatos(app, produccion);
 
-  const puerto = config.get<number>('PUERTO', 3000);
+  // Render (y otros hostings) indican el puerto en PORT; en local se usa PUERTO
+  const puerto = Number(config.get('PORT') ?? config.get('PUERTO', 3000));
   await app.listen(puerto);
   console.log(`API lista en http://localhost:${puerto}/api`);
   console.log(`Swagger en http://localhost:${puerto}/api/docs`);
 }
+// En producción no arranca con una configuración insegura
+function revisarConfiguracionDeProduccion(config: ConfigService) {
+  const errores: string[] = [];
+  if ((config.get<string>('JWT_SECRETO') ?? '').length < 32) {
+    errores.push('JWT_SECRETO debe tener al menos 32 caracteres aleatorios');
+  }
+  if (config.get<string>('CAPTCHA_MOSTRAR_EN_CONSOLA') === 'true') {
+    errores.push('CAPTCHA_MOSTRAR_EN_CONSOLA debe ser false');
+  }
+  if (errores.length > 0) {
+    throw new Error(`Configuración de producción insegura: ${errores.join('; ')}`);
+  }
+}
+
 // Con varias réplicas (Kubernetes), todos los pods arrancan a la vez. Un candado de PostgreSQL
 // (pg_advisory_lock) hace que uno solo a la vez ejecute las migraciones y los datos iniciales
 // (ADMIN, configuración, mesas, carta); los demás esperan y después ya encuentran todo creado.

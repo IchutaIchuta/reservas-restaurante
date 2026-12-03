@@ -14,6 +14,7 @@
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
     "seed:demo": "node --env-file=.env scripts/seed-demo.js",
+    "seed:demo:produccion": "node --env-file=.env.produccion scripts/seed-demo.js",
     "lint": "oxlint --type-aware src/ test/",
     "test": "vitest run",
     "test:watch": "vitest",

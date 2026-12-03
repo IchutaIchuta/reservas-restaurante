@@ -1,4 +1,5 @@
 // Datos de demostración para los reportes: npm run seed:demo
+// Contra la base de Neon: npm run seed:demo:produccion (lee DATABASE_URL de backend/.env.produccion)
 //
 // Crea 10 clientes de prueba y unas 120 reservas repartidas entre los últimos 30 días
 // y los próximos 7 (en la hora de Bolivia), con estados, horarios y orígenes realistas
@@ -9,11 +10,13 @@
 // se recalculan desde hoy). Usa una semilla fija, así cada ejecución genera los mismos datos.
 //
 // Clientes demo: correos cliente1@demo.com … cliente10@demo.com, contraseña "Cliente2026!".
+// Recepción demo: recepcion@demo.com, contraseña "Recepcion2026!" (registra las reservas telefónicas demo).
 import pg from 'pg';
 import bcrypt from 'bcrypt';
 
 const ZONA = process.env.ZONA_HORARIA || 'America/La_Paz';
 const PASSWORD_DEMO = 'Cliente2026!';
+const PASSWORD_RECEPCION_DEMO = 'Recepcion2026!';
 const TOTAL_RESERVAS = 120;
 const DIAS_ATRAS = 30;
 const DIAS_ADELANTE = 7;
@@ -76,13 +79,18 @@ const aHora = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${Strin
 const diaSemana = (fecha) => new Date(`${fecha}T12:00:00Z`).getUTCDay(); // 0 = domingo
 
 async function main() {
-  const db = new pg.Client({
-    host: process.env.DB_HOST,
-    port: Number(process.env.DB_PUERTO || 5432),
-    user: process.env.DB_USUARIO,
-    password: process.env.DB_PASSWORD,
-    database: process.env.DB_NOMBRE,
-  });
+  // En la nube (Neon) se usa DATABASE_URL con SSL; en local, los datos por separado
+  const db = new pg.Client(
+    process.env.DATABASE_URL
+      ? { connectionString: process.env.DATABASE_URL, ssl: true }
+      : {
+          host: process.env.DB_HOST,
+          port: Number(process.env.DB_PUERTO || 5432),
+          user: process.env.DB_USUARIO,
+          password: process.env.DB_PASSWORD,
+          database: process.env.DB_NOMBRE,
+        },
+  );
   await db.connect();
 
   try {
@@ -91,6 +99,13 @@ async function main() {
     if (!config || mesas.length === 0) {
       throw new Error('Faltan la configuración o las mesas: arranca el backend una vez para que se creen.');
     }
+    // Cuenta de Recepción demo (solo si no existe)
+    await db.query(
+      `INSERT INTO usuarios (nombre_completo, correo, celular, password_hash, rol)
+       VALUES ('Recepción Demo', 'recepcion@demo.com', '79900099', $1, 'RECEPCION')
+       ON CONFLICT (correo) DO NOTHING`,
+      [await bcrypt.hash(PASSWORD_RECEPCION_DEMO, 10)],
+    );
     const { rows: personal } = await db.query(
       "SELECT id FROM usuarios WHERE rol IN ('RECEPCION', 'ADMIN') AND activo = true ORDER BY (rol = 'RECEPCION') DESC, id",
     );
