@@ -53,7 +53,7 @@ export class AuthService {
   // ---------- Login ----------
   async login(dto: LoginDto, req: Request) {
     // 1. CAPTCHA (de un solo uso)
-    if (!this.captchaService.validar(dto.captchaId, dto.captchaTexto)) {
+    if (!(await this.captchaService.validar(dto.captchaId, dto.captchaTexto))) {
       throw new BadRequestException('El CAPTCHA es incorrecto o ya venció. Pide uno nuevo.');
     }
 

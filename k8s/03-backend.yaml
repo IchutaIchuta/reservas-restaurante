@@ -1,0 +1,57 @@
+# Backend NestJS: 2 réplicas con readiness y liveness en /api/estado + Service interno
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: reservas
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      containers:
+        - name: backend
+          image: reservas-backend:1.0
+          imagePullPolicy: Never # la imagen se carga con "minikube image load" (no se descarga)
+          ports:
+            - containerPort: 3000
+          envFrom: # todas las variables del ConfigMap y del Secret
+            - configMapRef:
+                name: reservas-config
+            - secretRef:
+                name: reservas-secret
+          # startup: le da hasta 150 s para arrancar (migraciones, datos iniciales, esperar el candado);
+          # mientras no pase, Kubernetes no aplica la liveness y no lo reinicia por lento
+          startupProbe:
+            httpGet: { path: /api/estado, port: 3000 }
+            periodSeconds: 5
+            failureThreshold: 30
+          # readiness: ¿ya puede recibir tráfico? (si falla, el Service no le envía peticiones)
+          readinessProbe:
+            httpGet: { path: /api/estado, port: 3000 }
+            periodSeconds: 5
+          # liveness: ¿sigue vivo? (si falla 3 veces seguidas, Kubernetes reinicia el contenedor)
+          livenessProbe:
+            httpGet: { path: /api/estado, port: 3000 }
+            periodSeconds: 15
+            failureThreshold: 3
+          resources:
+            requests: { cpu: 100m, memory: 192Mi }
+            limits: { memory: 512Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend # nginx del frontend reenvía /api a http://backend:3000
+  namespace: reservas
+spec:
+  selector:
+    app: backend # reparte las peticiones entre las 2 réplicas
+  ports:
+    - port: 3000
+      targetPort: 3000

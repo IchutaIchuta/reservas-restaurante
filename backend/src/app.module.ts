@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -28,8 +29,10 @@ import { ReportesModule } from './reportes/reportes.module.js';
         password: config.get<string>('DB_PASSWORD'),
         database: config.get<string>('DB_NOMBRE', 'reservas_db'),
         autoLoadEntities: true,
-        // Crea/actualiza las tablas automáticamente solo en desarrollo
+        // Desarrollo: crea/actualiza las tablas automáticamente.
+        // Producción (Docker / Kubernetes): las tablas salen de las migraciones (main.ts las ejecuta al arrancar)
         synchronize: config.get<string>('NODE_ENV') !== 'production',
+        migrations: [join(import.meta.dirname, 'migraciones', '*.js')],
       }),
     }),
 

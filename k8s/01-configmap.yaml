@@ -1,0 +1,18 @@
+# Variables NO sensibles del backend (las contraseñas van en el Secret)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: reservas-config
+  namespace: reservas
+data:
+  NODE_ENV: production
+  PUERTO: "3000"
+  DB_HOST: postgres # nombre del Service de PostgreSQL
+  DB_PUERTO: "5432"
+  DB_NOMBRE: reservas_db
+  DB_USUARIO: reservas
+  JWT_EXPIRA: 8h
+  ZONA_HORARIA: America/La_Paz
+  # Enlace del correo de recuperar contraseña (NodePort del frontend)
+  FRONTEND_URL: http://localhost:30080
+  CAPTCHA_MOSTRAR_EN_CONSOLA: "false"

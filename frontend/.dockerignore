@@ -1,0 +1,10 @@
+node_modules
+dist
+*.log
+# Las variables .env de desarrollo no entran a la imagen: la URL de la API llega como argumento de build
+.env
+.env.*
+.git
+.vscode
+Dockerfile
+.dockerignore

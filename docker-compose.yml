@@ -1,0 +1,67 @@
+# Sistema completo: PostgreSQL + backend NestJS + frontend (nginx)
+# Uso:  docker compose up --build     →  http://localhost:8080
+# Las variables salen del archivo .env de esta carpeta (copiar .env.example)
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USUARIO}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NOMBRE}
+    volumes:
+      - datos_postgres:/var/lib/postgresql/data # los datos sobreviven a "docker compose down"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PUERTO: 3000
+      FRONTEND_URL: ${FRONTEND_URL}
+      DB_HOST: db # nombre del servicio de arriba
+      DB_PUERTO: 5432
+      DB_USUARIO: ${DB_USUARIO}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NOMBRE: ${DB_NOMBRE}
+      JWT_SECRETO: ${JWT_SECRETO}
+      JWT_EXPIRA: ${JWT_EXPIRA}
+      SEED_ADMIN_CORREO: ${SEED_ADMIN_CORREO}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD}
+      CORREO_USUARIO: ${CORREO_USUARIO}
+      CORREO_PASSWORD: ${CORREO_PASSWORD}
+      ZONA_HORARIA: ${ZONA_HORARIA}
+      # Solo para pruebas con curl: muestra el texto del CAPTCHA en los logs (por defecto false)
+      CAPTCHA_MOSTRAR_EN_CONSOLA: ${CAPTCHA_MOSTRAR_EN_CONSOLA:-false}
+    depends_on:
+      db:
+        condition: service_healthy # espera a que PostgreSQL acepte conexiones
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/estado || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 20s
+    ports:
+      - "3000:3000" # opcional: para usar Swagger en http://localhost:3000/api/docs
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: /api # nginx reenvía /api al backend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+
+volumes:
+  datos_postgres:

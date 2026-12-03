@@ -1,0 +1,73 @@
+# PostgreSQL: disco persistente (PVC) + Deployment (1 réplica) + Service interno
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-datos
+  namespace: reservas
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+  namespace: reservas
+spec:
+  replicas: 1 # una base de datos = una sola réplica
+  strategy:
+    type: Recreate # no levantar dos PostgreSQL sobre el mismo disco
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              valueFrom:
+                configMapKeyRef: { name: reservas-config, key: DB_NOMBRE }
+            - name: POSTGRES_USER
+              valueFrom:
+                configMapKeyRef: { name: reservas-config, key: DB_USUARIO }
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: reservas-secret, key: DB_PASSWORD }
+            - name: PGDATA # subcarpeta: el disco puede traer "lost+found" en la raíz
+              value: /var/lib/postgresql/data/pgdata
+          volumeMounts:
+            - name: datos
+              mountPath: /var/lib/postgresql/data
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { memory: 512Mi }
+      volumes:
+        - name: datos
+          persistentVolumeClaim:
+            claimName: postgres-datos
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres # el backend se conecta a "postgres:5432"
+  namespace: reservas
+spec:
+  selector:
+    app: postgres
+  ports:
+    - port: 5432
+      targetPort: 5432
