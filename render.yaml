@@ -1,0 +1,34 @@
+# Blueprint de Render: backend NestJS como Web Service con Docker (plan Free).
+# Lo mismo lo crea, sin clics, el script nube/desplegar-render.mjs con la API de Render.
+# Con clics: Render → New → Blueprint → elegir este repositorio (pide los valores "sync: false").
+services:
+  - type: web
+    name: reservas-restaurante-api
+    runtime: docker
+    plan: free
+    region: virginia # junto a la base de Neon (AWS us-east-1)
+    branch: main
+    rootDir: backend
+    dockerContext: .
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/estado
+    autoDeploy: true # cada push a main vuelve a desplegar (las migraciones corren al arrancar)
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL # Neon, conexión directa (sin -pooler) con sslmode=require
+        sync: false
+      - key: JWT_SECRETO # texto aleatorio de 32+ caracteres
+        sync: false
+      - key: JWT_EXPIRA
+        value: 8h
+      - key: CAPTCHA_MOSTRAR_EN_CONSOLA
+        value: "false"
+      - key: SEED_ADMIN_CORREO
+        value: admin@restaurante.com
+      - key: SEED_ADMIN_PASSWORD # contraseña fuerte, distinta a la de desarrollo
+        sync: false
+      - key: FRONTEND_URL # dominio de Vercel: único origen permitido por CORS
+        sync: false
+      - key: ZONA_HORARIA
+        value: America/La_Paz

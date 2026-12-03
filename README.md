@@ -73,6 +73,8 @@ reservas-restaurante/
 │                   categorias, platos, reservas, reportes)
 ├── frontend/       React + Vite
 ├── k8s/            manifiestos de Kubernetes y script de despliegue
+├── nube/           scripts de despliegue en Render y Vercel
+├── render.yaml     Blueprint de Render (backend)
 ├── docker-compose.yml
 └── DESPLIEGUE.md   comandos de Docker y Kubernetes explicados
 ```
@@ -123,9 +125,31 @@ Los comandos para revisar, escalar y probar la autorrecuperación están en [DES
 
 ## Despliegue en la nube
 
-- **Base de datos:** Neon (PostgreSQL), con conexión SSL mediante `DATABASE_URL`.
-- **Backend:** Render (Web Service con el `backend/Dockerfile`). Al arrancar ejecuta las migraciones y crea los datos iniciales. Health check en `/api/estado`.
-- **Frontend:** Vercel, desde la carpeta `frontend`, con `VITE_API_URL` apuntando a la API de Render (`frontend/vercel.json` hace que React Router funcione al recargar).
+| Parte | Servicio | Detalle |
+|---|---|---|
+| Base de datos | **Neon** (PostgreSQL 18, AWS us-east-1) | Conexión directa con SSL mediante `DATABASE_URL`. |
+| Backend | **Render** (Web Service, Docker, plan Free, región Virginia) | Usa `backend/Dockerfile`. Al arrancar ejecuta las migraciones y crea los datos iniciales. Health check en `/api/estado`. |
+| Frontend | **Vercel** (carpeta `frontend`) | `VITE_API_URL` apunta a la API de Render; `frontend/vercel.json` hace que React Router funcione al recargar. |
+
+Los valores de producción se guardan en `backend/.env.produccion` (ignorado por git). Pasos:
+
+```bash
+# 1. Base de datos: la migración y los datos iniciales se crean al arrancar el backend;
+#    los datos de demostración se cargan con:
+cd backend && npm run seed:demo:produccion && cd ..
+
+# 2. Backend en Render (crea el servicio con la API, espera a que esté Live y prueba /api/estado y Swagger)
+RENDER_API_KEY=rnd_... node nube/desplegar-render.mjs
+
+# 3. Frontend en Vercel, apuntando a la URL que dio el paso 2
+VERCEL_TOKEN=vcp_... node nube/desplegar-vercel.mjs https://reservas-restaurante-api.onrender.com
+
+# 4. CORS: guardar en Render la URL real de Vercel y volver a desplegar
+RENDER_API_KEY=rnd_... node nube/desplegar-render.mjs --frontend https://<proyecto>.vercel.app
+```
+
+`render.yaml` describe el mismo servicio como Blueprint, por si se prefiere crearlo desde el panel de Render
+(New → Blueprint).
 
 Variables de entorno del backend en producción:
 

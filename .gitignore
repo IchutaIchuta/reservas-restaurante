@@ -26,3 +26,6 @@ Thumbs.db
 
 # Secret real de Kubernetes (solo se sube el ejemplo)
 k8s/secret.yaml
+
+# Vínculo local con el proyecto de Vercel
+.vercel
