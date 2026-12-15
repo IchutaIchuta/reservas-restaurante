@@ -11,9 +11,11 @@ La reserva es **de la mesa**, no de los platos: la carta se muestra solo para co
 
 | | |
 |---|---|
-| Sistema | _(se completa al desplegar en Vercel)_ |
-| API | _(se completa al desplegar en Render)_ |
-| Documentación de la API (Swagger) | _(URL de la API)_`/api/docs` |
+| Sistema (Vercel) | https://reservas-restaurante-seven.vercel.app |
+| API (Render) | https://reservas-restaurante-api.onrender.com/api |
+| Documentación de la API (Swagger) | https://reservas-restaurante-api.onrender.com/api/docs |
+| Código fuente | https://github.com/IchutaIchuta/reservas-restaurante |
+| Base de datos | PostgreSQL en Neon (AWS us-east-1) |
 
 > El backend está en el plan gratuito de Render: si nadie lo usó en los últimos 15 minutos, la primera
 > petición puede tardar alrededor de un minuto mientras el servidor se enciende.
@@ -145,7 +147,7 @@ RENDER_API_KEY=rnd_... node nube/desplegar-render.mjs
 VERCEL_TOKEN=vcp_... node nube/desplegar-vercel.mjs https://reservas-restaurante-api.onrender.com
 
 # 4. CORS: guardar en Render la URL real de Vercel y volver a desplegar
-RENDER_API_KEY=rnd_... node nube/desplegar-render.mjs --frontend https://<proyecto>.vercel.app
+RENDER_API_KEY=rnd_... node nube/desplegar-render.mjs --frontend https://reservas-restaurante-seven.vercel.app
 ```
 
 `render.yaml` describe el mismo servicio como Blueprint, por si se prefiere crearlo desde el panel de Render
